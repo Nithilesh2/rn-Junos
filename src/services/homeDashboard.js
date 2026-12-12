@@ -50,18 +50,42 @@ export const fetchHomeDashboard = async () => {
   }
 }
 
-export const addFuelActivity = ({ amount, vehicleName, liters, odometer }) => {
+export const addExpenseActivity = ({
+  amount,
+  vehicleName,
+  category,
+  title,
+  createdAt,
+  liters,
+  odometer,
+  fuelType,
+  fullTank,
+  notes,
+}) => {
   const activity = {
-    id: `activity-fuel-${Date.now()}`,
-    title: "Petrol Fill-up",
+    id: `activity-expense-${Date.now()}`,
+    title,
     vehicleName,
-    createdAt: new Date().toISOString(),
+    createdAt: createdAt ?? new Date().toISOString(),
     amount,
-    category: "fuel",
+    category,
     liters,
     odometer,
+    fuelType,
+    fullTank,
+    notes,
   }
 
   addedActivities.unshift(activity)
   return activity
 }
+
+export const addFuelActivity = ({ amount, vehicleName, liters, odometer }) =>
+  addExpenseActivity({
+    amount,
+    vehicleName,
+    category: "fuel",
+    title: "Petrol Fill-up",
+    liters,
+    odometer,
+  })

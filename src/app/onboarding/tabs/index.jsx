@@ -11,12 +11,13 @@ import {
 } from "react-native";
 
 import AppText from "../../../components/AppText";
+import GradientText, {
+  BRAND_GRADIENT_COLORS as NAME_GRADIENT,
+} from "../../../components/GradientText";
 import RecentActivity from "../../../components/RecentActivity";
 import ReminderCard from "../../../components/ReminderCard";
 import VehicleOverview from "../../../components/VehicleOverview";
 import { fetchHomeDashboard } from "../../../services/homeDashboard";
-
-const NAME_GRADIENT = ["#0CA88D", "#2779B6", "#6D2ED0"];
 
 const QUICK_ACTIONS = [
   {
@@ -52,70 +53,6 @@ const SCREEN_EDGE_GAP = 20;
 
 // Dark layer behind the menu. Lighter: lower the last number. Darker: raise it.
 const DIM_COLOR = "rgba(10, 12, 28, 0.32)";
-
-const hexToRgb = (hex) =>
-  [1, 3, 5].map((start) =>
-    parseInt(hex.slice(start, start + 2), 16),
-  );
-
-const NAME_GRADIENT_RGB = NAME_GRADIENT.map(hexToRgb);
-
-const gradientColorAt = (position) => {
-  const scaled =
-    Math.min(Math.max(position, 0), 1) *
-    (NAME_GRADIENT_RGB.length - 1);
-
-  const index = Math.min(
-    Math.floor(scaled),
-    NAME_GRADIENT_RGB.length - 2,
-  );
-
-  const mix = scaled - index;
-  const from = NAME_GRADIENT_RGB[index];
-  const to = NAME_GRADIENT_RGB[index + 1];
-
-  const [red, green, blue] = from.map((value, i) =>
-    Math.round(value + (to[i] - value) * mix),
-  );
-
-  return `rgb(${red}, ${green}, ${blue})`;
-};
-
-const GradientText = ({ text }) => {
-  const isLatin = /^[\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]+$/.test(
-    text,
-  );
-
-  if (!isLatin) {
-    return (
-      <AppText
-        style={[
-          styles.greetingName,
-          { color: NAME_GRADIENT[1] },
-        ]}
-      >
-        {text}
-      </AppText>
-    );
-  }
-
-  const characters = Array.from(text);
-  const lastIndex = Math.max(characters.length - 1, 1);
-
-  return characters.map((character, index) => (
-    <AppText
-      key={`${index}-${character}`}
-      style={[
-        styles.greetingName,
-        {
-          color: gradientColorAt(index / lastIndex),
-        },
-      ]}
-    >
-      {character}
-    </AppText>
-  ));
-};
 
 const Home = () => {
   const [dashboard, setDashboard] = useState(null);
@@ -155,7 +92,11 @@ const Home = () => {
       router.push("/onboarding/add-fuel");
     }
 
-    // Add navigation for vehicle, service, and odometer here.
+    if (actionId === "vehicle") {
+      router.push("/onboarding/add-vehicle");
+    }
+
+    // Add navigation for service and odometer here.
   };
 
   useFocusEffect(
@@ -221,7 +162,10 @@ const Home = () => {
                 {firstName ? (
                   <>
                     Hello,{" "}
-                    <GradientText text={`${firstName}!`} />
+                    <GradientText
+                      text={`${firstName}!`}
+                      style={styles.greetingName}
+                    />
                   </>
                 ) : (
                   "Hello!"

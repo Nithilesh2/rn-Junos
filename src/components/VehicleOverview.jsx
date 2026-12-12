@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import {
   Animated,
   Image,
@@ -8,64 +8,117 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import AppText from "./AppText";
+import {
+  getVehicles,
+  subscribeToVehicles,
+} from "../services/vehicles";
 
-const vehicles = [
-  {
-    id: "scooter",
-    name: "Honda Activa",
-    image: require("../../assets/images/scooty.png"),
+const VEHICLE_SPENDING = {
+  scooter: {
     monthlySpend: "₹ 3,200",
     lastMonth: "₹ 3,800",
     change: "↓ 16%",
     fuel: "₹ 2,300",
     other: "₹ 900",
   },
-  {
-    id: "bike",
-    name: "Bajaj Pulsar 125",
-    image: require("../../assets/images/bike.png"),
+  bike: {
     monthlySpend: "₹ 8,450",
     lastMonth: "₹ 9,600",
     change: "↓ 12%",
     fuel: "₹ 5,800",
     other: "₹ 2,650",
   },
-  {
-    id: "car",
-    name: "Swift Dzire",
-    image: require("../../assets/images/car.png"),
+  car: {
     monthlySpend: "₹ 12,400",
     lastMonth: "₹ 14,200",
     change: "↓ 13%",
     fuel: "₹ 8,900",
     other: "₹ 3,500",
   },
-]
+};
 
-const FLARE = 16
+const EMPTY_SPENDING = {
+  monthlySpend: "₹ 0",
+  lastMonth: "₹ 0",
+  change: "—",
+  fuel: "₹ 0",
+  other: "₹ 0",
+};
+
+const DEFAULT_VEHICLE_ORDER = {
+  scooter: 0,
+  bike: 1,
+  car: 2,
+};
+
+const TAB_HEIGHT = 88
+const FOOT = 20 // how far the selected tab curves out over its neighbours
+const SEAM = 2 // how far the white tab overlaps the card, to hide its border
 const BORDER = "#A6B9F4"
 const INACTIVE_BG = "#E7EDFC"
 
-const Flare = ({ side, hasNeighbour }) =>
-  hasNeighbour ? (
-    <View
-      pointerEvents="none"
-      style={[
-        styles.flare,
-        side === "left" ? styles.flareLeft : styles.flareRight,
-      ]}
-    >
-      <View
-        style={[
-          styles.flareCircle,
-          side === "left" ? styles.flareCircleLeft : styles.flareCircleRight,
-        ]}
-      />
+// Slanted tab, used for every unselected vehicle.
+const InactiveShape = ({ width: w }) => {
+  const h = TAB_HEIGHT - 1
+  const d = `M 0 ${h} L 12 22 C 15 8 23 0 36 0 L ${w - 36} 0 C ${w - 23} 0 ${w - 15} 8 ${w - 12} 22 L ${w} ${h} Z`
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg width={w} height={h}>
+        <Path d={d} fill={INACTIVE_BG} />
+      </Svg>
     </View>
-  ) : null
+  )
+}
+
+// White tab that flows into the card. A side on the card's edge stays straight.
+const SelectedShape = ({ width: w, flareLeft, flareRight }) => {
+  const h = TAB_HEIGHT
+  const b = h - 0.5 // centre of the card's 1px top border
+
+  const left = flareLeft
+    ? `M ${-FOOT} ${b} C -4 ${b} 1 ${b - 9} 3 ${b - 22} L 9 22 C 11 8 20 0.5 33 0.5`
+    : `M 0.5 ${h + SEAM} L 0.5 26 C 0.5 11 14 0.5 33 0.5`
+  const right = flareRight
+    ? `L ${w - 33} 0.5 C ${w - 20} 0.5 ${w - 11} 8 ${w - 9} 22 L ${w - 3} ${b - 22} C ${w - 1} ${b - 9} ${w + 4} ${b} ${w + FOOT} ${b}`
+    : `L ${w - 33} 0.5 C ${w - 14} 0.5 ${w - 0.5} 11 ${w - 0.5} 26 L ${w - 0.5} ${h + SEAM}`
+  const outline = `${left} ${right}`
+  // The fill also hides the card's top border underneath the tab.
+  const fill = `${outline} L ${flareRight ? w + FOOT : w} ${h + SEAM} L ${flareLeft ? -FOOT : 0} ${h + SEAM} Z`
+
+  return (
+    <View pointerEvents="none" style={styles.selectedShape}>
+      <Svg
+        width={w + FOOT * 2}
+        height={h + SEAM}
+        viewBox={`${-FOOT} 0 ${w + FOOT * 2} ${h + SEAM}`}
+      >
+        <Path d={fill} fill="#FFFFFF" />
+        <Path d={outline} fill="none" stroke={BORDER} strokeWidth={1} />
+      </Svg>
+    </View>
+  )
+}
 
 const Home = () => {
+  const storedVehicles = useSyncExternalStore(
+    subscribeToVehicles,
+    getVehicles,
+    getVehicles,
+  );
+  const vehicles = storedVehicles.map((vehicle) => ({
+    ...vehicle,
+    ...(VEHICLE_SPENDING[vehicle.id] ?? EMPTY_SPENDING),
+  })).sort((first, second) => {
+    const firstOrder = DEFAULT_VEHICLE_ORDER[first.id];
+    const secondOrder = DEFAULT_VEHICLE_ORDER[second.id];
+
+    if (firstOrder === undefined) return secondOrder === undefined ? 0 : -1;
+    if (secondOrder === undefined) return 1;
+    return firstOrder - secondOrder;
+  });
   const { width: screenWidth } = useWindowDimensions()
 
   const visibleTabCount = Math.max(1, Math.min(vehicles.length, 3))
@@ -75,14 +128,16 @@ const Home = () => {
   const tabLayouts = useRef({})
 
   const [selectedVehicleId, setSelectedVehicleId] = useState(
-    vehicles[0]?.id ?? null,
+    vehicles.find((vehicle) => vehicle.id === "scooter")?.id ??
+      vehicles[0]?.id ??
+      null,
   )
 
   const [imageScales] = useState(() =>
     Object.fromEntries(
-      vehicles.map((vehicle, index) => [
+      vehicles.map((vehicle) => [
         vehicle.id,
-        new Animated.Value(index === 0 ? 1.4 : 1),
+        new Animated.Value(vehicle.id === selectedVehicleId ? 1.4 : 1),
       ]),
     ),
   )
@@ -168,37 +223,31 @@ const Home = () => {
 
           if (isSelected) {
             return (
-              <View
+              <Pressable
                 key={vehicle.id}
                 onLayout={(event) => handleTabLayout(vehicle.id, event)}
-                style={[styles.selectedGroup, { width: tabWidth }]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: true }}
+                accessibilityLabel={`${vehicle.name} expenses, selected`}
+                onPress={() => selectVehicle(vehicle.id)}
+                style={[styles.tabSelected, { width: tabWidth }]}
               >
-                <Flare side="left" hasNeighbour={index > 0} />
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: true }}
-                  accessibilityLabel={`${vehicle.name} expenses, selected`}
-                  onPress={() => selectVehicle(vehicle.id)}
-                  style={[styles.tabSelected, { width: tabWidth }]}
-                >
-                  <Animated.Image
-                    source={vehicle.image}
-                    style={[
-                      styles.tabImageSelected,
-                      imageScale && {
-                        transform: [{ scale: imageScale }],
-                      },
-                    ]}
-                    resizeMode="contain"
-                  />
-                </Pressable>
-
-                <Flare
-                  side="right"
-                  hasNeighbour={index < vehicles.length - 1}
+                <SelectedShape
+                  width={tabWidth}
+                  flareLeft={index > 0}
+                  flareRight={index < vehicles.length - 1}
                 />
-              </View>
+                <Animated.Image
+                  source={vehicle.image}
+                  style={[
+                    styles.tabImageSelected,
+                    imageScale && {
+                      transform: [{ scale: imageScale }],
+                    },
+                  ]}
+                  resizeMode="contain"
+                />
+              </Pressable>
             )
           }
 
@@ -212,6 +261,7 @@ const Home = () => {
               onPress={() => selectVehicle(vehicle.id)}
               style={[styles.tab, { width: tabWidth }]}
             >
+              <InactiveShape width={tabWidth} />
               <Animated.Image
                 source={vehicle.image}
                 style={[
@@ -224,9 +274,7 @@ const Home = () => {
               />
 
               <AppText numberOfLines={1} style={styles.tabName}>
-                {vehicle.name.length > 9
-                  ? `${vehicle.name.slice(0, 9)}...`
-                  : vehicle.name}
+                {vehicle.name}
               </AppText>
             </Pressable>
           )
@@ -302,24 +350,23 @@ const styles = StyleSheet.create({
   /* Vehicle tabs */
   tabsScroll: {
     flexGrow: 0,
+    marginBottom: -SEAM,
     zIndex: 1,
-    overflow: "visible",
+    overflow: "hidden", // keep extra tabs within the card's width
   },
 
   tabsContent: {
     alignItems: "flex-end",
+    paddingBottom: SEAM, // room for the overlap, so it isn't clipped
   },
 
   tab: {
-    height: 88,
+    height: TAB_HEIGHT - 1,
     marginBottom: 1,
-    paddingHorizontal: 4,
+    paddingHorizontal: 14,
     paddingBottom: 6,
     alignItems: "center",
     justifyContent: "flex-end",
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
-    backgroundColor: INACTIVE_BG,
   },
 
   tabImage: {
@@ -336,69 +383,24 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  selectedGroup: {
-    position: "relative",
-    height: 88,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    zIndex: 2,
-  },
-
   tabSelected: {
-    height: 88,
-    paddingHorizontal: 2,
+    height: TAB_HEIGHT,
     paddingBottom: 8,
     alignItems: "center",
     justifyContent: "flex-end",
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    borderColor: BORDER,
-    backgroundColor: "#FFFFFF",
-    overflow: "visible",
+    zIndex: 2,
+  },
+
+  selectedShape: {
+    position: "absolute",
+    top: 0,
+    left: -FOOT,
   },
 
   tabImageSelected: {
     width: 54,
     height: 58,
   },
-  flare: {
-    position: "absolute",
-    bottom: 0,
-    width: FLARE,
-    height: FLARE,
-    overflow: "hidden",
-    backgroundColor: "#FFFFFF",
-  },
-
-  flareLeft: {
-    left: -FLARE + 1,
-  },
-
-  flareRight: {
-    right: -FLARE + 1,
-  },
-
-  flareCircle: {
-    position: "absolute",
-    top: -FLARE,
-    width: FLARE * 2,
-    height: FLARE * 2,
-    borderRadius: FLARE,
-    borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: INACTIVE_BG,
-  },
-
-  flareCircleLeft: {
-    left: -FLARE,
-  },
-
-  flareCircleRight: {
-    left: 0,
-  },
-
   summaryCard: {
     marginTop: -1,
     paddingHorizontal: 24,
