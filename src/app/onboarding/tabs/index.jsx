@@ -1,10 +1,15 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Animated,
+  Easing,
   Image,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -43,89 +48,136 @@ const QUICK_ACTIONS = [
     label: "Update Km",
     color: "#FFF0C2",
   },
-];
+]
 
-const MENU_MAX_WIDTH = 290;
-const MENU_PADDING = 12;
-const MENU_BORDER = 1;
-const TILE_GAP = 10;
-const SCREEN_EDGE_GAP = 20;
+const MENU_MAX_WIDTH = 290
+const MENU_PADDING = 12
+const MENU_BORDER = 1
+const TILE_GAP = 10
+const SCREEN_EDGE_GAP = 20
 
 // Dark layer behind the menu. Lighter: lower the last number. Darker: raise it.
-const DIM_COLOR = "rgba(10, 12, 28, 0.32)";
+const DIM_COLOR = "rgba(10, 12, 28, 0.32)"
+// Uses React Native's own filter: Android 12+ with the New Architecture.
+// Elsewhere the background is only dimmed. Higher = blurrier.
+const BLUR_RADIUS = 6
 
 const Home = () => {
-  const [dashboard, setDashboard] = useState(null);
-  const [dashboardError, setDashboardError] = useState(null);
-  const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
+  const [dashboard, setDashboard] = useState(null)
+  const [dashboardError, setDashboardError] = useState(null)
+  const [isActionMenuOpen, setIsActionMenuOpen] = useState(false)
+  const [actionMenuProgress] = useState(() => new Animated.Value(0))
 
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useWindowDimensions()
 
-  const menuWidth = Math.min(
-    MENU_MAX_WIDTH,
-    screenWidth - SCREEN_EDGE_GAP * 2,
-  );
+  const addButtonRef = useRef(null)
+  // Where the + button is on screen. Set only while the menu layer is mounted.
+  const [anchor, setAnchor] = useState(null)
+
+  const openMenu = () => {
+    addButtonRef.current?.measureInWindow((x, y, width, height) => {
+      // Android measures from below the status bar, but the Modal starts
+      // at the very top of the screen, so add that height back.
+      const offset =
+        Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0
+      setAnchor({ x, y: y + offset, width, height })
+      setIsActionMenuOpen(true)
+    })
+  }
+
+  const closeMenu = () => setIsActionMenuOpen(false)
+
+  useEffect(() => {
+    Animated.timing(actionMenuProgress, {
+      toValue: isActionMenuOpen ? 1 : 0,
+      duration: 300,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      // Remove the layer only after the closing animation.
+      if (finished && !isActionMenuOpen) setAnchor(null)
+    })
+  }, [actionMenuProgress, isActionMenuOpen])
+
+  // The whole plus turns together: at 135 degrees it reads as an x.
+  const iconRotation = actionMenuProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "135deg"],
+  })
+
+  // The menu grows out of the + button and shrinks back into it.
+  const menuScale = actionMenuProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.4, 1],
+  })
+  const menuTranslateY = actionMenuProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [24, 0],
+  })
+
+  const menuWidth = Math.min(MENU_MAX_WIDTH, screenWidth - SCREEN_EDGE_GAP * 2)
 
   const tileWidth = Math.floor(
-    (
-      menuWidth -
-      MENU_PADDING * 2 -
-      MENU_BORDER * 2 -
-      TILE_GAP
-    ) / 2,
-  );
+    (menuWidth - MENU_PADDING * 2 - MENU_BORDER * 2 - TILE_GAP) / 2,
+  )
 
-  const userName = "Nithilesh";
-  const firstName = userName.trim().split(/\s+/)[0] ?? "";
+  const userName = "Nithilesh"
+  const firstName = userName.trim().split(/\s+/)[0] ?? ""
 
   const formattedDate = new Date()
     .toLocaleDateString("en-IN", {
       weekday: "short",
       day: "2-digit",
     })
-    .replace(",", "");
+    .replace(",", "")
 
   const handleQuickAction = (actionId) => {
-    setIsActionMenuOpen(false);
+    // Remove the layer at once so it doesn't linger over the next screen.
+    setIsActionMenuOpen(false)
+    setAnchor(null)
+    actionMenuProgress.setValue(0)
 
     if (actionId === "expense") {
-      router.push("/onboarding/add-fuel");
+      router.push("/onboarding/add-fuel")
     }
 
     if (actionId === "vehicle") {
-      router.push("/onboarding/add-vehicle");
+      router.push("/onboarding/add-vehicle")
     }
 
     // Add navigation for service and odometer here.
-  };
+  }
 
   useFocusEffect(
     useCallback(() => {
-      let isCurrent = true;
+      let isCurrent = true
 
       fetchHomeDashboard()
         .then((data) => {
           if (isCurrent) {
-            setDashboard(data);
-            setDashboardError(null);
+            setDashboard(data)
+            setDashboardError(null)
           }
         })
         .catch((error) => {
           if (isCurrent) {
-            setDashboardError(error);
+            setDashboardError(error)
           }
-        });
+        })
 
       return () => {
-        isCurrent = false;
-      };
+        isCurrent = false
+      }
     }, []),
-  );
+  )
 
   return (
     <View style={styles.container}>
       {/* Dashboard content */}
-      <View style={styles.content}>
+      <View
+        collapsable={false}
+        style={[styles.content, anchor && styles.contentBlurred]}
+      >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -149,9 +201,7 @@ const Home = () => {
             />
 
             <View style={styles.greetingHeader}>
-              <AppText style={styles.dateText}>
-                {formattedDate}
-              </AppText>
+              <AppText style={styles.dateText}>{formattedDate}</AppText>
 
               <AppText
                 style={styles.greetingText}
@@ -179,155 +229,156 @@ const Home = () => {
 
             {dashboardError ? (
               <AppText style={styles.dataMessage}>
-                Couldn’t load reminders and activity. Please try
-                again later.
+                Couldn’t load reminders and activity. Please try again later.
               </AppText>
             ) : dashboard ? (
               <>
                 <ReminderCard reminder={dashboard.reminder} />
-                <RecentActivity
-                  activities={dashboard.activities}
-                />
+                <RecentActivity activities={dashboard.activities} />
               </>
             ) : (
-              <AppText style={styles.dataMessage}>
-                Loading dashboard...
-              </AppText>
+              <AppText style={styles.dataMessage}>Loading dashboard...</AppText>
             )}
           </View>
         </ScrollView>
       </View>
 
-      {/* Floating plus button */}
-      {dashboard && !dashboardError && !isActionMenuOpen ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open quick actions"
-          onPress={() => setIsActionMenuOpen(true)}
-          style={styles.addButton}
-          hitSlop={8}
+      {/* Floating + button */}
+      {dashboard && !dashboardError ? (
+        <View
+          ref={addButtonRef}
+          collapsable={false}
+          // Hidden while the Modal draws its own copy, so only one shows.
+          style={[styles.addButtonSlot, anchor && styles.hidden]}
         >
-          <LinearGradient
-            colors={NAME_GRADIENT}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={styles.addButtonGradient}
-          >
-            <View
-              style={styles.plusIcon}
-              importantForAccessibility="no-hide-descendants"
-              accessibilityElementsHidden
-            >
-              <View style={styles.plusBarHorizontal} />
-              <View style={styles.plusBarVertical} />
-            </View>
-          </LinearGradient>
-        </Pressable>
+          <AddButton
+            label="Open quick actions"
+            rotation={iconRotation}
+            onPress={openMenu}
+          />
+        </View>
       ) : null}
 
-      {/* Quick action menu overlay */}
-      {isActionMenuOpen ? (
-        <View
-          style={styles.actionOverlay}
-          pointerEvents="box-none"
-        >
-          {/* Dark backdrop (tap to close) */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close quick actions"
-            onPress={() => setIsActionMenuOpen(false)}
-            style={[
-              StyleSheet.absoluteFill,
-              styles.backdrop,
-            ]}
-          />
-
-          {/* Quick action menu */}
-          <View
-            style={[
-              styles.actionMenu,
-              { width: menuWidth },
-            ]}
-            accessibilityViewIsModal
-          >
-            {QUICK_ACTIONS.map((action) => (
+      {/* A Modal covers the tab bar and header too, so nothing behind is tappable */}
+      <Modal
+        visible={anchor !== null}
+        transparent
+        statusBarTranslucent
+        navigationBarTranslucent
+        animationType="none"
+        onRequestClose={closeMenu}
+      >
+        {anchor ? (
+          <View style={StyleSheet.absoluteFill}>
+            {/* Blurred, dimmed background (tap to close) */}
+            <Animated.View
+              style={[StyleSheet.absoluteFill, { opacity: actionMenuProgress }]}
+            >
               <Pressable
-                key={action.id}
                 accessibilityRole="button"
-                accessibilityLabel={action.label}
-                onPress={() => handleQuickAction(action.id)}
+                accessibilityLabel="Close quick actions"
+                onPress={closeMenu}
+                style={[StyleSheet.absoluteFill, styles.backdrop]}
+              />
+            </Animated.View>
+
+            {/* Quick action menu, just above the button */}
+            <View
+              pointerEvents="box-none"
+              style={[
+                styles.menuArea,
+                { width: anchor.x + anchor.width, height: anchor.y - 12 },
+              ]}
+            >
+              <Animated.View
+                accessibilityViewIsModal
                 style={[
-                  styles.actionItem,
+                  styles.actionMenu,
                   {
-                    width: tileWidth,
-                    backgroundColor: action.color,
+                    width: menuWidth,
+                    opacity: actionMenuProgress,
+                    transform: [
+                      { translateY: menuTranslateY },
+                      { scale: menuScale },
+                    ],
                   },
                 ]}
               >
-                <View style={styles.actionIconChip}>
-                  {action.icon ? (
-                    <Image
-                      source={action.icon}
-                      style={styles.actionIcon}
-                    />
-                  ) : (
-                    <AppText style={styles.odometerIconText}>
-                      km
-                    </AppText>
-                  )}
-                </View>
+                {QUICK_ACTIONS.map((action) => (
+                  <Pressable
+                    key={action.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={action.label}
+                    onPress={() => handleQuickAction(action.id)}
+                    style={[
+                      styles.actionItem,
+                      {
+                        width: tileWidth,
+                        backgroundColor: action.color,
+                      },
+                    ]}
+                  >
+                    <View style={styles.actionIconChip}>
+                      {action.icon ? (
+                        <Image source={action.icon} style={styles.actionIcon} />
+                      ) : (
+                        <AppText style={styles.odometerIconText}>km</AppText>
+                      )}
+                    </View>
 
-                <AppText style={styles.actionLabel}>
-                  {action.label}
-                </AppText>
-              </Pressable>
-            ))}
-          </View>
+                    <AppText style={styles.actionLabel}>{action.label}</AppText>
+                  </Pressable>
+                ))}
+              </Animated.View>
+            </View>
 
-          {/* Close button */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close quick actions"
-            onPress={() => setIsActionMenuOpen(false)}
-            style={[
-              styles.addButton,
-              styles.closeButton,
-            ]}
-            hitSlop={8}
-          >
-            <LinearGradient
-              colors={NAME_GRADIENT}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={styles.addButtonGradient}
+            {/* Same button, drawn above the blur */}
+            <View
+              style={[
+                styles.modalButtonSlot,
+                { left: anchor.x, top: anchor.y },
+              ]}
             >
-              <View
-                style={styles.closeIcon}
-                importantForAccessibility="no-hide-descendants"
-                accessibilityElementsHidden
-              >
-                <View
-                  style={[
-                    styles.closeBar,
-                    styles.closeBarForward,
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.closeBar,
-                    styles.closeBarBackward,
-                  ]}
-                />
-              </View>
-            </LinearGradient>
-          </Pressable>
-        </View>
-      ) : null}
+              <AddButton
+                label="Close quick actions"
+                rotation={iconRotation}
+                onPress={closeMenu}
+              />
+            </View>
+          </View>
+        ) : null}
+      </Modal>
     </View>
-  );
-};
+  )
+}
 
-export default Home;
+const AddButton = ({ label, rotation, onPress }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    onPress={onPress}
+    style={styles.addButton}
+    hitSlop={8}
+  >
+    <LinearGradient
+      colors={NAME_GRADIENT}
+      start={{ x: 0, y: 0.5 }}
+      end={{ x: 1, y: 0.5 }}
+      style={styles.addButtonGradient}
+    >
+      <Animated.View
+        style={[styles.plusIcon, { transform: [{ rotate: rotation }] }]}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        <View style={styles.plusBar} />
+        <View style={[styles.plusBar, styles.plusBarVertical]} />
+      </Animated.View>
+    </LinearGradient>
+  </Pressable>
+)
+
+export default Home
 
 const styles = StyleSheet.create({
   container: {
@@ -339,6 +390,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
+  contentBlurred: {
+    filter: [{ blur: BLUR_RADIUS }],
+  },
+
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 16,
@@ -348,10 +403,25 @@ const styles = StyleSheet.create({
   },
 
   // Floating action buttons
-  addButton: {
+  addButtonSlot: {
     position: "absolute",
     right: 20,
     bottom: 20,
+    width: 56,
+    height: 56,
+  },
+
+  hidden: {
+    opacity: 0,
+  },
+
+  modalButtonSlot: {
+    position: "absolute",
+    width: 56,
+    height: 56,
+  },
+
+  addButton: {
     width: 56,
     height: 56,
     borderRadius: 28,
@@ -360,7 +430,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.22,
     shadowRadius: 4,
-    zIndex: 3,
   },
 
   addButtonGradient: {
@@ -370,22 +439,21 @@ const styles = StyleSheet.create({
     borderRadius: 28,
   },
 
-  // Full-screen overlay
-  actionOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 10,
-    elevation: 10,
-  },
-
   backdrop: {
     backgroundColor: DIM_COLOR,
   },
 
   // Quick-action menu above the backdrop
-  actionMenu: {
+  menuArea: {
     position: "absolute",
-    right: 20,
-    bottom: 88,
+    top: 0,
+    left: 0,
+    alignItems: "flex-end",
+    justifyContent: "flex-end",
+  },
+
+  actionMenu: {
+    transformOrigin: "bottom right",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: TILE_GAP,
@@ -399,7 +467,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.2,
     shadowRadius: 16,
-    zIndex: 2,
   },
 
   actionItem: {
@@ -438,17 +505,8 @@ const styles = StyleSheet.create({
     color: "#202020",
   },
 
-  closeButton: {
-    zIndex: 3,
-  },
-
-  // Close icon
-  closeIcon: {
-    width: 20,
-    height: 20,
-  },
-
-  closeBar: {
+  // Plus / close icon bars
+  plusBar: {
     position: "absolute",
     left: -1,
     top: 8.5,
@@ -458,38 +516,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
 
-  closeBarForward: {
-    transform: [{ rotate: "45deg" }],
-  },
-
-  closeBarBackward: {
-    transform: [{ rotate: "-45deg" }],
+  plusBarVertical: {
+    transform: [{ rotate: "90deg" }],
   },
 
   // Plus icon
   plusIcon: {
     width: 20,
     height: 20,
-  },
-
-  plusBarHorizontal: {
-    position: "absolute",
-    left: 0,
-    top: 8.5,
-    width: 20,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: "#FFFFFF",
-  },
-
-  plusBarVertical: {
-    position: "absolute",
-    left: 8.5,
-    top: 0,
-    width: 3,
-    height: 20,
-    borderRadius: 1.5,
-    backgroundColor: "#FFFFFF",
   },
 
   // Greeting section
@@ -540,4 +574,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: "#777777",
   },
-});
+})
