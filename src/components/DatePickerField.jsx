@@ -1,6 +1,7 @@
 import { FONT_SIZE } from "../constants/typography";
 import { useState } from "react";
 import { Keyboard, Pressable, StyleSheet, View } from "react-native";
+import ArrowDownIcon from "../../assets/Icons/ArrowDown";
 import AppText from "./AppText";
 import ExpenseCalendar from "./ExpenseCalendar";
 
@@ -42,7 +43,7 @@ const DatePickerField = ({
         >
           {value ? formatDate(value) : placeholder}
         </AppText>
-        <AppText style={styles.datePickerChevron}>▾</AppText>
+        <ArrowDownIcon width={18} height={18} color="#666666" />
       </Pressable>
 
       {calendarVisible ? (
@@ -97,9 +98,5 @@ const styles = StyleSheet.create({
   },
   datePlaceholder: {
     color: "#9A9A9A",
-  },
-  datePickerChevron: {
-    fontSize: FONT_SIZE.title,
-    color: "#666666",
   },
 });

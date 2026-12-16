@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import ArrowDownIcon from "../../assets/Icons/ArrowDown";
 import AppText from "./AppText";
 import {
   getVehicles,
@@ -20,21 +21,21 @@ const VEHICLE_SPENDING = {
   scooter: {
     monthlySpend: "₹ 3,200",
     lastMonth: "₹ 3,800",
-    change: "↓ 16%",
+    change: -16,
     fuel: "₹ 2,300",
     other: "₹ 900",
   },
   bike: {
     monthlySpend: "₹ 8,450",
     lastMonth: "₹ 9,600",
-    change: "↓ 12%",
+    change: -12,
     fuel: "₹ 5,800",
     other: "₹ 2,650",
   },
   car: {
     monthlySpend: "₹ 12,400",
     lastMonth: "₹ 14,200",
-    change: "↓ 13%",
+    change: -13,
     fuel: "₹ 8,900",
     other: "₹ 3,500",
   },
@@ -43,7 +44,7 @@ const VEHICLE_SPENDING = {
 const EMPTY_SPENDING = {
   monthlySpend: "₹ 0",
   lastMonth: "₹ 0",
-  change: "—",
+  change: null,
   fuel: "₹ 0",
   other: "₹ 0",
 };
@@ -120,7 +121,7 @@ const sumSpending = (list) => {
   return {
     monthlySpend: formatRupees(current),
     lastMonth: formatRupees(last),
-    change: last > 0 ? `${current <= last ? "↓" : "↑"} ${percent}%` : "—",
+    change: last > 0 ? (current <= last ? -percent : percent) : null,
     fuel: formatRupees(total("fuel")),
     other: formatRupees(total("other")),
   }
@@ -314,8 +315,15 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
           </AppText>
 
           <View style={styles.changeBadge}>
+            {selectedVehicle.change < 0 ? (
+              <ArrowDownIcon width={14} height={14} color="#FFFFFF" />
+            ) : selectedVehicle.change > 0 ? (
+              <AppText style={styles.changeText}>↑</AppText>
+            ) : null}
             <AppText style={styles.changeText}>
-              {selectedVehicle.change}
+              {selectedVehicle.change == null
+                ? "—"
+                : `${Math.abs(selectedVehicle.change)}%`}
             </AppText>
           </View>
         </View>
@@ -479,6 +487,9 @@ const styles = StyleSheet.create({
   },
 
   changeBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
     marginLeft: 12,
     paddingHorizontal: 12,
     paddingVertical: 4,

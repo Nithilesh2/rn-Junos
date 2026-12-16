@@ -1,4 +1,3 @@
-import { FONT_SIZE } from "../../../../constants/typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useMemo, useState, useSyncExternalStore } from "react";
@@ -10,49 +9,50 @@ import {
   TextInput,
   View,
 } from "react-native";
+import ArrowDownIcon from "../../../../../assets/Icons/ArrowDown";
 import AppText from "../../../../components/AppText";
 import { BrandLogo } from "../../../../components/AuthUI";
 import BottomSheet from "../../../../components/BottomSheet";
 import { BRAND_GRADIENT_COLORS } from "../../../../components/GradientText";
 import NotificationBell from "../../../../components/NotificationBell";
-import {
-  getVehicles,
-  subscribeToVehicles,
-} from "../../../../services/vehicles";
+import { FONT_SIZE } from "../../../../constants/typography";
+import { getVehicles, subscribeToVehicles } from "../../../../services/vehicles";
 
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "Bike", label: "Bike", icon: "🏍" },
   { id: "Scooter", label: "Scooter", icon: "🛵" },
   { id: "Car", label: "Car", icon: "🚘" },
-];
+]
 
-const VEHICLE_ORDER = { car: 0, bike: 1, scooter: 2 };
+const VEHICLE_ORDER = { car: 0, bike: 1, scooter: 2 }
 
 // First number in a value like "₹12,400", "48.2 km/l" or "1,200 km".
 const toNumber = (value) => {
-  if (value === undefined || value === null) return null;
-  const match = String(value).replace(/,/g, "").match(/-?\d+(\.\d+)?/);
-  return match ? parseFloat(match[0]) : null;
-};
+  if (value === undefined || value === null) return null
+  const match = String(value)
+    .replace(/,/g, "")
+    .match(/-?\d+(\.\d+)?/)
+  return match ? parseFloat(match[0]) : null
+}
 
 // Overdue services come first when sorting by next service.
 const serviceDistance = (vehicle) =>
   /overdue/i.test(String(vehicle.serviceDue ?? ""))
     ? -Infinity
-    : toNumber(vehicle.serviceDue);
+    : toNumber(vehicle.serviceDue)
 
 // Vehicles with no value always go last.
 const byNumber = (getValue, direction) => (first, second) => {
-  const a = getValue(first);
-  const b = getValue(second);
+  const a = getValue(first)
+  const b = getValue(second)
 
-  if (a === null && b === null) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  if (a === b) return 0;
-  return direction === "desc" ? b - a : a - b;
-};
+  if (a === null && b === null) return 0
+  if (a === null) return 1
+  if (b === null) return -1
+  if (a === b) return 0
+  return direction === "desc" ? b - a : a - b
+}
 
 const SORT_OPTIONS = [
   { id: "default", label: "Default order", short: null },
@@ -98,48 +98,47 @@ const SORT_OPTIONS = [
     short: "Name (Z to A)",
     compare: (a, b) => b.name.localeCompare(a.name),
   },
-];
+]
 
 const Garage = () => {
   const vehicles = useSyncExternalStore(
     subscribeToVehicles,
     getVehicles,
     getVehicles,
-  );
-  const [selectedFilter, setSelectedFilter] = useState("all");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [sortId, setSortId] = useState("default");
-  const [sortOpen, setSortOpen] = useState(false);
+  )
+  const [selectedFilter, setSelectedFilter] = useState("all")
+  const [searchTerm, setSearchTerm] = useState("")
+  const [sortId, setSortId] = useState("default")
+  const [sortOpen, setSortOpen] = useState(false)
 
-  const sortOption = SORT_OPTIONS.find((option) => option.id === sortId);
+  const sortOption = SORT_OPTIONS.find((option) => option.id === sortId)
 
   const visibleVehicles = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
+    const query = searchTerm.trim().toLowerCase()
     const list = vehicles
       .filter((vehicle) => {
         const matchesType =
-          selectedFilter === "all" || vehicle.type === selectedFilter;
+          selectedFilter === "all" || vehicle.type === selectedFilter
         const matchesSearch =
           !query ||
           vehicle.name.toLowerCase().includes(query) ||
-          vehicle.registration?.toLowerCase().includes(query);
-        return matchesType && matchesSearch;
+          vehicle.registration?.toLowerCase().includes(query)
+        return matchesType && matchesSearch
       })
       .sort(
         (first, second) =>
-          (VEHICLE_ORDER[first.id] ?? -1) -
-          (VEHICLE_ORDER[second.id] ?? -1),
-      );
+          (VEHICLE_ORDER[first.id] ?? -1) - (VEHICLE_ORDER[second.id] ?? -1),
+      )
 
-    return sortOption.compare ? list.sort(sortOption.compare) : list;
-  }, [searchTerm, selectedFilter, sortOption, vehicles]);
+    return sortOption.compare ? list.sort(sortOption.compare) : list
+  }, [searchTerm, selectedFilter, sortOption, vehicles])
 
   const openVehicle = (vehicle) => {
     router.push({
       pathname: "/onboarding/tabs/garage/[vehicleId]",
       params: { vehicleId: vehicle.id },
-    });
-  };
+    })
+  }
 
   return (
     <View style={styles.screen}>
@@ -162,7 +161,9 @@ const Garage = () => {
         </View>
 
         <AppText style={styles.heading}>Garage</AppText>
-        <AppText style={styles.subheading}>Your vehicles, all in one place.</AppText>
+        <AppText style={styles.subheading}>
+          Your vehicles, all in one place.
+        </AppText>
 
         <View style={styles.searchBox}>
           <View style={styles.searchIcon}>
@@ -196,12 +197,12 @@ const Garage = () => {
           showsHorizontalScrollIndicator={false}
         >
           {FILTERS.map((filter) => {
-            const selected = filter.id === selectedFilter;
+            const selected = filter.id === selectedFilter
             const count =
               filter.id === "all"
                 ? vehicles.length
                 : vehicles.filter((vehicle) => vehicle.type === filter.id)
-                    .length;
+                    .length
 
             return (
               <Pressable
@@ -231,7 +232,7 @@ const Garage = () => {
                   {filter.label} ({count})
                 </AppText>
               </Pressable>
-            );
+            )
           })}
         </ScrollView>
 
@@ -242,11 +243,10 @@ const Garage = () => {
             onPress={() => setSortOpen(true)}
             style={styles.sortButton}
           >
-            <AppText style={styles.sortArrows}>⇅</AppText>
             <AppText numberOfLines={1} style={styles.sortLabel}>
               {sortOption.short ? `Sort: ${sortOption.short}` : "Sort"}
             </AppText>
-            <AppText style={styles.sortChevron}>▾</AppText>
+            <ArrowDownIcon width={16} height={16} color="#656979" />
           </Pressable>
           <AppText style={styles.resultCount}>
             {visibleVehicles.length}{" "}
@@ -272,7 +272,6 @@ const Garage = () => {
             </View>
           ) : null}
         </View>
-
       </ScrollView>
       <Pressable
         accessibilityRole="button"
@@ -289,7 +288,7 @@ const Garage = () => {
         onClose={() => setSortOpen(false)}
       >
         {SORT_OPTIONS.map((option) => {
-          const checked = option.id === sortId;
+          const checked = option.id === sortId
 
           return (
             <Pressable
@@ -297,8 +296,8 @@ const Garage = () => {
               accessibilityRole="radio"
               accessibilityState={{ checked }}
               onPress={() => {
-                setSortId(option.id);
-                setSortOpen(false);
+                setSortId(option.id)
+                setSortOpen(false)
               }}
               style={[styles.sortOption, checked && styles.sortOptionSelected]}
             >
@@ -314,13 +313,12 @@ const Garage = () => {
                 ) : null}
               </View>
             </Pressable>
-          );
+          )
         })}
       </BottomSheet>
-
     </View>
-  );
-};
+  )
+}
 
 const VehicleCard = ({ vehicle, index, onPress }) => (
   <Pressable
@@ -392,9 +390,9 @@ const VehicleCard = ({ vehicle, index, onPress }) => (
       </View>
     </View>
   </Pressable>
-);
+)
 
-export default Garage;
+export default Garage
 
 const styles = StyleSheet.create({
   screen: {
@@ -501,7 +499,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     overflow: "hidden",
     backgroundColor: "rgba(255,255,255,0.82)",
-    paddingBottom: 3
+    paddingBottom: 3,
   },
   selectedFilter: {
     borderColor: "transparent",
@@ -535,20 +533,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "#FFFFFF",
   },
-  sortArrows: {
-    fontSize: FONT_SIZE.action,
-    lineHeight: 18,
-    color: "#30323D",
-  },
   sortLabel: {
     flexShrink: 1,
     fontSize: FONT_SIZE.caption,
     fontWeight: "600",
     color: "#30323D",
-  },
-  sortChevron: {
-    fontSize: FONT_SIZE.caption,
-    color: "#656979",
   },
   resultCount: {
     marginLeft: 10,
@@ -759,4 +748,4 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#7626D1",
   },
-});
+})

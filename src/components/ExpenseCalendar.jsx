@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { FONT_SIZE } from "../constants/typography";
+import ArrowDownIcon from "../../assets/Icons/ArrowDown";
 import AppText from "./AppText";
 import { BRAND_GRADIENT_COLORS } from "./GradientText";
 
@@ -225,7 +226,7 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
                       <AppText style={styles.selectorText2}>
                         {month.getFullYear()}
                       </AppText>
-                      <AppText style={styles.selectorChevron}>▾</AppText>
+                      <ArrowDownIcon width={16} height={16} color="#FFFFFF" />
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
@@ -237,7 +238,7 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
                       <AppText style={styles.selectorText2}>
                         {MONTHS[month.getMonth()]}
                       </AppText>
-                      <AppText style={styles.selectorChevron}>▾</AppText>
+                      <ArrowDownIcon width={16} height={16} color="#FFFFFF" />
                     </Pressable>
                   </View>
                   <View style={styles.arrows}>
@@ -565,11 +566,6 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.body,
     lineHeight: 20,
     fontWeight: "600",
-    color: "#FFFFFF",
-  },
-  selectorChevron: {
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 16,
     color: "#FFFFFF",
   },
   closeButton: {
