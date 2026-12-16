@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 4,
-    fontSize: FONT_SIZE.title,
+    fontSize: FONT_SIZE.action,
     lineHeight: 24,
     color: "#696C7E",
   },

@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState, useSyncExternalStore } from "react";
 import {
   Image,
-  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -19,7 +18,7 @@ import ListIcon from "../../../assets/images/List_Icon.png";
 import RepairGear from "../../../assets/images/Repair_Gear_1.png";
 import ServiceIcon from "../../../assets/images/service_Icon.png";
 import AppText from "../../components/AppText";
-import ExpenseCalendar from "../../components/ExpenseCalendar";
+import DatePickerField from "../../components/DatePickerField";
 import GradientText, {
   BRAND_GRADIENT_COLORS,
 } from "../../components/GradientText";
@@ -56,30 +55,31 @@ const CATEGORIES = [
 const FUEL_TYPES = ["Petrol", "Diesel", "CNG"]
 const UNSELECTED_BORDER_COLORS = ["#EEEEEE", "#EEEEEE"]
 
-const formatExpenseDate = (value) =>
-  `${String(value.getDate()).padStart(2, "0")}/${String(
-    value.getMonth() + 1,
-  ).padStart(2, "0")}/${value.getFullYear()}`
-
 const AddFuel = () => {
-  const { vehicleId: requestedVehicleId, category: requestedCategory } =
+  const { vehicleId: routeVehicleId, category: routeCategory } =
     useLocalSearchParams();
+  const requestedVehicleId = Array.isArray(routeVehicleId)
+    ? routeVehicleId[0]
+    : routeVehicleId;
+  const requestedCategory = Array.isArray(routeCategory)
+    ? routeCategory[0]
+    : routeCategory;
   const vehicles = useSyncExternalStore(
     subscribeToVehicles,
     getVehicles,
     getVehicles,
   )
-  const [step, setStep] = useState(0)
-  const [vehicle, setVehicle] = useState(() =>
-    vehicles.find((item) => item.id === requestedVehicleId) ?? null,
+  const [initialVehicle] = useState(
+    () => vehicles.find((item) => item.id === requestedVehicleId) ?? null,
   )
+  const [step, setStep] = useState(initialVehicle ? 1 : 0)
+  const [vehicle, setVehicle] = useState(initialVehicle)
   const [category, setCategory] = useState(() =>
     CATEGORIES.find((item) => item.id === requestedCategory) ?? null,
   )
   const [name, setName] = useState("Petrol Fill-Up")
   const [amount, setAmount] = useState("")
   const [date, setDate] = useState(() => new Date())
-  const [calendarVisible, setCalendarVisible] = useState(false)
   const [fuelType, setFuelType] = useState("Petrol")
   const [quantity, setQuantity] = useState("")
   const [odometer, setOdometer] = useState("")
@@ -371,23 +371,16 @@ const AddFuel = () => {
                   value={amount}
                 />
               </Field>
-              <Field label="Date" style={styles.column}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Choose expense date, ${formatExpenseDate(date)}`}
-                  onPress={() => {
-                    Keyboard.dismiss()
-                    setCalendarVisible(true)
-                    setError("")
-                  }}
-                  style={styles.datePickerButton}
-                >
-                  <AppText style={styles.datePickerText}>
-                    {formatExpenseDate(date)}
-                  </AppText>
-                  <AppText style={styles.datePickerChevron}>▾</AppText>
-                </Pressable>
-              </Field>
+              <DatePickerField
+                label="Date"
+                value={date}
+                accessibilityLabel="Choose expense date"
+                onChange={(day) => {
+                  setDate(day)
+                  setError("")
+                }}
+                style={styles.column}
+              />
             </View>
 
             {category.id === "fuel" ? (
@@ -506,16 +499,6 @@ const AddFuel = () => {
           <FooterButton label="Save Expense" onPress={saveExpense} />
         </KeyboardAvoidingView>
       )}
-      {calendarVisible ? (
-        <ExpenseCalendar
-          value={date}
-          onChange={(day) => {
-            setDate(day)
-            setError("")
-          }}
-          onClose={() => setCalendarVisible(false)}
-        />
-      ) : null}
     </View>
   )
 }
@@ -766,27 +749,6 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.action,
     color: "#222222",
     fontWeight: 400,
-  },
-  datePickerButton: {
-    minHeight: 42,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: "#E5E5E5",
-    borderRadius: 7,
-    backgroundColor: "#FFFFFF",
-  },
-  datePickerText: {
-    fontSize: FONT_SIZE.action,
-    color: "#222222",
-  },
-  datePickerChevron: {
-    fontSize: FONT_SIZE.title,
-    color: "#666666",
   },
   twoColumnRow: {
     flexDirection: "row",

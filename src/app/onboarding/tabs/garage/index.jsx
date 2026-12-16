@@ -501,6 +501,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     overflow: "hidden",
     backgroundColor: "rgba(255,255,255,0.82)",
+    paddingBottom: 3
   },
   selectedFilter: {
     borderColor: "transparent",

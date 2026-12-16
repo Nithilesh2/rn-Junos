@@ -1,9 +1,7 @@
 import { FONT_SIZE } from "../constants/typography";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useRef } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,13 +12,12 @@ import {
 } from "react-native";
 import ArrowLeftIcon from "../../assets/Icons/ArrowLeft";
 import AppText from "./AppText";
+import GradientText from "./GradientText";
 import { GradientButton } from "./AuthUI";
 
 const VehicleActionLayout = ({
   title,
-  subtitle,
-  heroImage,
-  heroVisual,
+  sectionTitle,
   buttonTitle,
   disabled,
   onSubmit,
@@ -30,13 +27,6 @@ const VehicleActionLayout = ({
     style={styles.screen}
     behavior={Platform.OS === "ios" ? "padding" : "height"}
   >
-    <LinearGradient
-      colors={["#F1EDFF", "#FAFBFF", "#FFFFFF"]}
-      locations={[0, 0.55, 1]}
-      start={{ x: 0.9, y: 0 }}
-      end={{ x: 0.1, y: 1 }}
-      style={styles.background}
-    />
     <View style={styles.headerContainer}>
       <View style={styles.header}>
         <Pressable
@@ -59,21 +49,7 @@ const VehicleActionLayout = ({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.hero}>
-        <View style={styles.heroText}>
-          <AppText style={styles.subtitle}>{subtitle}</AppText>
-        </View>
-        {heroImage ? (
-          <Image
-            source={heroImage}
-            resizeMode="contain"
-            style={styles.heroImage}
-          />
-        ) : (
-          heroVisual
-        )}
-      </View>
-
+      {sectionTitle ? <VehicleFormSection title={sectionTitle} /> : null}
       {children}
     </ScrollView>
 
@@ -88,6 +64,13 @@ const VehicleActionLayout = ({
 );
 
 export default VehicleActionLayout;
+
+export const VehicleFormSection = ({ title, children }) => (
+  <View style={styles.section}>
+    <GradientText text={title} style={styles.sectionTitle} />
+    {children}
+  </View>
+);
 
 export const VehicleFormField = ({
   label,
@@ -265,18 +248,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFFFFF",
   },
-  background: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 260,
-  },
   headerContainer: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
   },
   content: {
-    paddingHorizontal: 20,
+    flexGrow: 1,
+    paddingHorizontal: 18,
+    paddingTop: 22,
     paddingBottom: 20,
   },
   formScroll: {
@@ -304,73 +282,57 @@ const styles = StyleSheet.create({
   headerSpacer: {
     width: 36,
   },
-  hero: {
-    minHeight: 104,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  section: {
     marginBottom: 16,
   },
-  heroText: {
-    flex: 1,
-    minWidth: 0,
-    paddingRight: 8,
-  },
-  subtitle: {
-    marginTop: 2,
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 18,
-    color: "#626577",
-  },
-  heroImage: {
-    width: 112,
-    height: 94,
+  sectionTitle: {
+    marginBottom: 12,
+    fontSize: FONT_SIZE.section,
+    lineHeight: 20,
+    fontWeight: "600",
+    color: "#7135D0",
   },
   footer: {
-    paddingTop: 10,
+    paddingTop: 8,
     paddingBottom: 18,
-    backgroundColor: "rgba(255,255,255,0.96)",
+    backgroundColor: "#FFFFFF",
   },
   field: {
-    marginBottom: 12,
+    marginBottom: 30,
   },
   fieldLabel: {
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 17,
-    fontWeight: "600",
-    color: "#333545",
+    marginBottom: 5,
+    fontSize: FONT_SIZE.title,
+    lineHeight: 20,
+    color: "#555555",
   },
   fieldLabelRow: {
     flexDirection: "row",
-    marginBottom: 6,
   },
   requiredMarker: {
     marginLeft: 3,
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 17,
+    fontSize: FONT_SIZE.title,
+    lineHeight: 20,
     fontWeight: "700",
     color: "#B42318",
   },
   inputWrap: {
-    minHeight: 46,
+    minHeight: 42,
     justifyContent: "center",
-    paddingHorizontal: 13,
+    marginTop: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
     borderWidth: 1,
-    borderColor: "#ECEAF2",
-    borderRadius: 13,
+    borderColor: "#E5E5E5",
+    borderRadius: 7,
     backgroundColor: "#FFFFFF",
-    elevation: 1,
-    shadowColor: "#6E6885",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 4,
   },
   input: {
-    minHeight: 42,
-    paddingVertical: 8,
+    minHeight: 30,
+    paddingVertical: 4,
     fontFamily: "PlusJakartaSans_400Regular",
-    fontSize: FONT_SIZE.secondary,
-    color: "#272936",
+    fontSize: FONT_SIZE.action,
+    color: "#222222",
   },
   dateInputWrap: {
     flexDirection: "row",
@@ -387,7 +349,7 @@ const styles = StyleSheet.create({
   },
   dateSeparator: {
     marginHorizontal: 2,
-    fontSize: FONT_SIZE.secondary,
+    fontSize: FONT_SIZE.action,
     lineHeight: 18,
     color: "#737584",
   },

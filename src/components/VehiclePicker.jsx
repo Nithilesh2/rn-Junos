@@ -67,14 +67,13 @@ export default VehiclePicker;
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 14,
+    marginBottom: 20,
   },
   label: {
-    marginBottom: 6,
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 17,
-    fontWeight: "600",
-    color: "#333545",
+    marginBottom: 5,
+    fontSize: FONT_SIZE.title,
+    lineHeight: 20,
+    color: "#555555",
   },
   options: {
     gap: 8,

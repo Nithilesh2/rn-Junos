@@ -28,6 +28,7 @@ const Index = () => {
       }
     };
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoadError(false);
     void routeFromOnboardingStatus();
 

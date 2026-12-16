@@ -68,7 +68,8 @@ export const addVehicle = ({ brand, name, registration, purchaseDate, type }) =>
   if (
     !trimmedBrand ||
     !trimmedName ||
-    !/^[A-Z]{2} \d{2} [A-Z]{2} \d{4}$/.test(normalizedRegistration) ||
+    // Series can be 1 or 2 letters, e.g. "TS 08 Q 0123" or "TS 02 QX 1234"
+    !/^[A-Z]{2} \d{2} [A-Z]{1,2} \d{4}$/.test(normalizedRegistration) ||
     !purchaseDate ||
     !image
   ) {
