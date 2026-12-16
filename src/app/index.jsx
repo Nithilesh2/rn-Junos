@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../constants/typography";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
   errorText: {
     marginBottom: 20,
     color: "#646678",
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     textAlign: "center",
   },
 });

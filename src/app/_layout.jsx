@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../constants/typography";
 import {
   PlusJakartaSans_400Regular,
   PlusJakartaSans_500Medium,
@@ -255,21 +256,22 @@ const styles = StyleSheet.create({
   },
   updateTitle: {
     marginBottom: 8,
-    fontSize: 21,
+    fontSize: FONT_SIZE.page,
+    lineHeight: 28,
     fontWeight: "700",
     color: "#202020",
     textAlign: "center",
   },
   updateMessage: {
     marginBottom: 20,
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 21,
     color: "#686B75",
     textAlign: "center",
   },
   updateError: {
     marginBottom: 16,
-    fontSize: 13,
+    fontSize: FONT_SIZE.secondary,
     lineHeight: 19,
     color: "#B42318",
     textAlign: "center",
@@ -288,7 +290,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   updateButtonText: {
-    fontSize: 15,
+    fontSize: FONT_SIZE.action,
     fontWeight: "700",
     color: "#FFFFFF",
   },
@@ -297,7 +299,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   updateLaterText: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: "600",
     color: "#686B75",
   },

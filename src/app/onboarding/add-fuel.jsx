@@ -1,5 +1,6 @@
+import { FONT_SIZE } from "../../constants/typography";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState, useSyncExternalStore } from "react";
 import {
   Image,
@@ -11,6 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import ArrowLeftIcon from "../../../assets/Icons/ArrowLeft";
 import Tick02Icon from "../../../assets/Icons/Tick";
 import Fuel from "../../../assets/images/Fuel_Pump_1.png";
 import ListIcon from "../../../assets/images/List_Icon.png";
@@ -60,14 +62,20 @@ const formatExpenseDate = (value) =>
   ).padStart(2, "0")}/${value.getFullYear()}`
 
 const AddFuel = () => {
+  const { vehicleId: requestedVehicleId, category: requestedCategory } =
+    useLocalSearchParams();
   const vehicles = useSyncExternalStore(
     subscribeToVehicles,
     getVehicles,
     getVehicles,
   )
   const [step, setStep] = useState(0)
-  const [vehicle, setVehicle] = useState(null)
-  const [category, setCategory] = useState(null)
+  const [vehicle, setVehicle] = useState(() =>
+    vehicles.find((item) => item.id === requestedVehicleId) ?? null,
+  )
+  const [category, setCategory] = useState(() =>
+    CATEGORIES.find((item) => item.id === requestedCategory) ?? null,
+  )
   const [name, setName] = useState("Petrol Fill-Up")
   const [amount, setAmount] = useState("")
   const [date, setDate] = useState(() => new Date())
@@ -170,7 +178,7 @@ const AddFuel = () => {
           onPress={goBack}
           style={styles.backButton}
         >
-          <AppText style={styles.backIcon}>‹</AppText>
+          <ArrowLeftIcon width={24} height={24} color="#161616" />
         </Pressable>
         <AppText style={styles.headerTitle}>Add Expense</AppText>
         <View style={styles.headerSpacer} />
@@ -563,13 +571,8 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: "center",
   },
-  backIcon: {
-    fontSize: 34,
-    lineHeight: 38,
-    color: "#161616",
-  },
   headerTitle: {
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     lineHeight: 34,
     fontWeight: "600",
     color: "#161616",
@@ -593,8 +596,8 @@ const styles = StyleSheet.create({
     marginLeft: 5,
   },
   heading: {
-    fontSize: 24,
-    lineHeight: 30,
+    fontSize: FONT_SIZE.page,
+    lineHeight: 28,
     fontWeight: "600",
     color: "#242424",
   },
@@ -633,12 +636,12 @@ const styles = StyleSheet.create({
     marginLeft: 15,
   },
   vehicleType: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: 500,
     color: "#333333",
   },
   vehicleName: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     fontWeight: 500,
     lineHeight: 22,
     color: "#777777",
@@ -657,7 +660,7 @@ const styles = StyleSheet.create({
   },
   selectedVehicleSubtitle: {
     marginTop: 1,
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fweight: 400,
     lineHeight: 18,
     color: "#595959",
@@ -695,7 +698,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   categoryLabel: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     fontWeight: "500",
     lineHeight: 25,
     color: "#333333",
@@ -703,7 +706,7 @@ const styles = StyleSheet.create({
   categoryDescription: {
     marginTop: 2,
     textAlign: "center",
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 18,
     color: "#666666",
   },
@@ -727,7 +730,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     marginBottom: 12,
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     lineHeight: 20,
     fontWeight: "600",
     color: "#7135D0",
@@ -742,12 +745,12 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     marginBottom: 5,
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     lineHeight: 20,
     color: "#555555",
   },
   fieldName: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     marginLeft: 2,
     marginTop: 8,
   },
@@ -760,7 +763,7 @@ const styles = StyleSheet.create({
     borderColor: "#E5E5E5",
     borderRadius: 7,
     fontFamily: "PlusJakartaSans_400Regular",
-    fontSize: 15,
+    fontSize: FONT_SIZE.action,
     color: "#222222",
     fontWeight: 400,
   },
@@ -778,11 +781,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   datePickerText: {
-    fontSize: 15,
+    fontSize: FONT_SIZE.action,
     color: "#222222",
   },
   datePickerChevron: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     color: "#666666",
   },
   twoColumnRow: {
@@ -825,7 +828,7 @@ const styles = StyleSheet.create({
     borderRadius: 25,
   },
   radioLabel: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: 500,
     lineHeight: 16,
     color: "#070707",
@@ -856,7 +859,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkboxLabel: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     fontWeight: 500,
     lineHeight: 16,
     color: "#000000",
@@ -874,14 +877,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF7DE",
   },
   priceCaption: {
-    fontSize: 13,
+    fontSize: FONT_SIZE.secondary,
     lineHeight: 18,
     fontWeight: "500",
     color: "#B58B30",
   },
   priceValue: {
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: FONT_SIZE.display,
+    lineHeight: 40,
     fontWeight: "700",
     color: "#333333",
   },
@@ -891,7 +894,7 @@ const styles = StyleSheet.create({
   },
   error: {
     marginBottom: 8,
-    fontSize: 12,
+    fontSize: FONT_SIZE.caption,
     lineHeight: 18,
     color: "#B42318",
   },
@@ -912,7 +915,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#D6D6D6",
   },
   buttonText: {
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     lineHeight: 20,
     fontWeight: "600",
     color: "#FFFFFF",

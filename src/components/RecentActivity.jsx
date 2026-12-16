@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../constants/typography";
 import { Pressable, StyleSheet, View } from "react-native"
 import AppText from "./AppText"
 
@@ -24,6 +25,14 @@ const formatAmount = (amount) =>
     maximumFractionDigits: 0,
   }).format(amount)
 
+const activityAmount = (activity) => {
+  if (activity.category === "km" && Number.isFinite(activity.odometer)) {
+    return `${new Intl.NumberFormat("en-IN").format(activity.odometer)} km`
+  }
+  if (activity.amount === null || activity.amount === undefined) return null
+  return formatAmount(activity.amount)
+}
+
 const RecentActivity = ({ activities = [], onViewAll }) => (
   <View style={styles.container}>
     <View style={styles.heading}>
@@ -46,6 +55,7 @@ const RecentActivity = ({ activities = [], onViewAll }) => (
         const initial = activity.title?.trim().charAt(0).toUpperCase() ?? "?"
         const color =
           CATEGORY_COLORS[activity.category] ?? CATEGORY_COLORS.other
+        const amount = activityAmount(activity)
 
         return (
           <View key={activity.id} style={styles.activity}>
@@ -61,9 +71,7 @@ const RecentActivity = ({ activities = [], onViewAll }) => (
                 {formatActivityDate(activity.createdAt)}
               </AppText>
             </View>
-            <AppText style={styles.amount}>
-              {formatAmount(activity.amount)}
-            </AppText>
+            {amount ? <AppText style={styles.amount}>{amount}</AppText> : null}
           </View>
         )
       })
@@ -86,20 +94,20 @@ const styles = StyleSheet.create({
     marginBottom: 20
   },
   title: {
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     lineHeight: 24,
     fontWeight: "500",
     color: "#111111",
   },
   viewAll: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 18,
     color: "#7C2DE0",
     textDecorationLine: "underline",
   },
   emptyText: {
     paddingVertical: 10,
-    fontSize: 12,
+    fontSize: FONT_SIZE.caption,
     lineHeight: 18,
     color: "#777777",
   },
@@ -117,7 +125,7 @@ const styles = StyleSheet.create({
     borderRadius: 45,
   },
   initial: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     lineHeight: 20,
     color: "#FFFFFF",
   },
@@ -127,19 +135,19 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   activityTitle: {
-    fontSize: 15,
+    fontSize: FONT_SIZE.action,
     lineHeight: 24,
     fontWeight: "500",
     color: "#141414",
   },
   subtitle: {
-    fontSize: 13,
+    fontSize: FONT_SIZE.secondary,
     lineHeight: 15,
     color: "#777777",
   },
   amount: {
     marginLeft: 8,
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 20,
     fontWeight: "600",
     color: "#151515",

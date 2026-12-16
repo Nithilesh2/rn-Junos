@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../constants/typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   logoText: {
-    fontSize: 32,
+    fontSize: FONT_SIZE.brand,
     lineHeight: 34,
     fontWeight: "700",
     letterSpacing: -1,
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   buttonText: {
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     fontWeight: "700",
     color: "#FFFFFF",
   },

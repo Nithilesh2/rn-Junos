@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../constants/typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
 import {
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   monthTitle: {
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     lineHeight: 24,
     fontWeight: "600",
     color: "#222222",
@@ -295,7 +296,7 @@ const styles = StyleSheet.create({
     opacity: 0.3,
   },
   arrowText: {
-    fontSize: 22,
+    fontSize: FONT_SIZE.page,
     lineHeight: 26,
     color: "#333333",
   },
@@ -315,7 +316,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E5F6F3",
   },
   chipText: {
-    fontSize: 13,
+    fontSize: FONT_SIZE.secondary,
     lineHeight: 18,
     fontWeight: "500",
     color: "#555555",
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   weekday: {
-    fontSize: 12,
+    fontSize: FONT_SIZE.caption,
     fontWeight: "600",
     color: "#999999",
   },
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
     borderColor: "#0CA88D",
   },
   dayText: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 20,
     color: "#222222",
   },

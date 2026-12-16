@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../constants/typography";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -189,8 +190,8 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   title: {
-    fontSize: 32,
-    lineHeight: 38,
+    fontSize: FONT_SIZE.display,
+    lineHeight: 48,
     fontWeight: "700",
     letterSpacing: -0.8,
     color: "#252638",
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 4,
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     lineHeight: 24,
     color: "#696C7E",
   },
@@ -227,12 +228,12 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingVertical: 0,
     fontFamily: "PlusJakartaSans_400Regular",
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     color: "#252638",
   },
   showPassword: {
     marginLeft: 8,
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: "600",
     color: "#777B8F",
   },
@@ -242,13 +243,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   forgotText: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: "600",
     color: "#8538E8",
   },
   feedback: {
     marginTop: 10,
-    fontSize: 12,
+    fontSize: FONT_SIZE.caption,
     lineHeight: 18,
     color: "#B42318",
   },
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E5E7F0",
   },
   dividerText: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: 600,
     color: "#777B8D",
   },
@@ -296,12 +297,12 @@ const styles = StyleSheet.create({
     marginTop: 26,
   },
   signUpPrompt: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: 600,
     color: "#737789",
   },
   signUpLink: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: "600",
     color: "#8538E8",
   },

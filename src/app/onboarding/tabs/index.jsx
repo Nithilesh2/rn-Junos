@@ -1,6 +1,13 @@
+import { FONT_SIZE } from "../../../constants/typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Animated,
   Easing,
@@ -19,10 +26,18 @@ import AppText from "../../../components/AppText";
 import GradientText, {
   BRAND_GRADIENT_COLORS as NAME_GRADIENT,
 } from "../../../components/GradientText";
+import NotificationBell from "../../../components/NotificationBell";
 import RecentActivity from "../../../components/RecentActivity";
 import ReminderCard from "../../../components/ReminderCard";
-import VehicleOverview from "../../../components/VehicleOverview";
+import VehicleOverview, {
+  ALL_VEHICLES_ID,
+} from "../../../components/VehicleOverview";
 import { fetchHomeDashboard } from "../../../services/homeDashboard";
+import { getVehicles, subscribeToVehicles } from "../../../services/vehicles";
+
+const MAX_ACTIVITIES = 5;
+const RESULT_VISIBLE_MS = 500; // how long the green confirmation stays
+const FAB_RETURN_DELAY = 500; // ms of stillness before the + button returns
 
 const QUICK_ACTIONS = [
   {
@@ -48,44 +63,125 @@ const QUICK_ACTIONS = [
     label: "Update Km",
     color: "#FFF0C2",
   },
-]
+];
 
-const MENU_MAX_WIDTH = 290
-const MENU_PADDING = 12
-const MENU_BORDER = 1
-const TILE_GAP = 10
-const SCREEN_EDGE_GAP = 20
+const MENU_MAX_WIDTH = 290;
+const MENU_PADDING = 12;
+const MENU_BORDER = 1;
+const TILE_GAP = 10;
+const SCREEN_EDGE_GAP = 20;
 
 // Dark layer behind the menu. Lighter: lower the last number. Darker: raise it.
-const DIM_COLOR = "rgba(10, 12, 28, 0.32)"
+const DIM_COLOR = "rgba(10, 12, 28, 0.32)";
 // Uses React Native's own filter: Android 12+ with the New Architecture.
 // Elsewhere the background is only dimmed. Higher = blurrier.
-const BLUR_RADIUS = 6
+const BLUR_RADIUS = 6;
 
 const Home = () => {
-  const [dashboard, setDashboard] = useState(null)
-  const [dashboardError, setDashboardError] = useState(null)
-  const [isActionMenuOpen, setIsActionMenuOpen] = useState(false)
-  const [actionMenuProgress] = useState(() => new Animated.Value(0))
+  const [dashboard, setDashboard] = useState(null);
+  const [dashboardError, setDashboardError] = useState(null);
+  const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
 
-  const { width: screenWidth } = useWindowDimensions()
+  // "all" shows every vehicle; otherwise the id of one vehicle.
+  const [selectedVehicleId, setSelectedVehicleId] = useState(ALL_VEHICLES_ID);
+  const vehicles = useSyncExternalStore(
+    subscribeToVehicles,
+    getVehicles,
+    getVehicles,
+  );
+  const selectedVehicle =
+    vehicles.find((vehicle) => vehicle.id === selectedVehicleId) ?? null;
 
-  const addButtonRef = useRef(null)
+  // "All" only counts vehicles that still exist, so a removed vehicle's
+  // reminders and activity disappear with it.
+  const vehicleNames = new Set(vehicles.map((vehicle) => vehicle.name));
+  const belongsToSelection = (item) =>
+    selectedVehicle
+      ? item.vehicleName === selectedVehicle.name
+      : vehicleNames.has(item.vehicleName);
+
+  // Reminder id -> "done" | "snoozed" (showing green) | "dismissed" (gone).
+  const [reminderStatus, setReminderStatus] = useState({});
+
+  const resolveReminder = (reminder, status) =>
+    setReminderStatus((current) => ({ ...current, [reminder.id]: status }));
+
+  // Called once the green card has shrunk away.
+  const dismissReminder = (reminder) =>
+    setReminderStatus((current) => ({ ...current, [reminder.id]: "dismissed" }));
+
+  // One reminder card per reminder, earliest first.
+  const reminders = (
+    dashboard?.reminders ?? (dashboard?.reminder ? [dashboard.reminder] : [])
+  )
+    .filter(belongsToSelection)
+    .filter((reminder) => reminderStatus[reminder.id] !== "dismissed")
+    .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
+
+  // Newest first, at most five.
+  const activities = (dashboard?.activities ?? [])
+    .filter(belongsToSelection)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, MAX_ACTIVITIES);
+  const [actionMenuProgress] = useState(() => new Animated.Value(0));
+
+  const { width: screenWidth } = useWindowDimensions();
+
+  const addButtonRef = useRef(null);
   // Where the + button is on screen. Set only while the menu layer is mounted.
-  const [anchor, setAnchor] = useState(null)
+  const [anchor, setAnchor] = useState(null);
+
+  // 1 = + button showing, 0 = tucked away while scrolling.
+  const [fabVisibility] = useState(() => new Animated.Value(1));
+  const fabTimer = useRef(null);
+  const fabShown = useRef(true);
+  const [fabTappable, setFabTappable] = useState(true); // false while hidden
+
+  const setFabShown = (shown) => {
+    if (fabShown.current === shown) return;
+    fabShown.current = shown;
+    setFabTappable(shown);
+    Animated.timing(fabVisibility, {
+      toValue: shown ? 1 : 0,
+      duration: shown ? 250 : 180,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // Every scroll event hides the button and restarts the wait.
+  const handleScroll = () => {
+    setFabShown(false);
+    clearTimeout(fabTimer.current);
+    fabTimer.current = setTimeout(
+      () => setFabShown(true),
+      FAB_RETURN_DELAY,
+    );
+  };
+
+  useEffect(() => () => clearTimeout(fabTimer.current), []);
+
+  const fabOpacity = fabVisibility;
+  const fabTranslateY = fabVisibility.interpolate({
+    inputRange: [0, 1],
+    outputRange: [24, 0],
+  });
+  const fabScale = fabVisibility.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.6, 1],
+  });
 
   const openMenu = () => {
     addButtonRef.current?.measureInWindow((x, y, width, height) => {
       // Android measures from below the status bar, but the Modal starts
       // at the very top of the screen, so add that height back.
       const offset =
-        Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0
-      setAnchor({ x, y: y + offset, width, height })
-      setIsActionMenuOpen(true)
-    })
-  }
+        Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0;
+      setAnchor({ x, y: y + offset, width, height });
+      setIsActionMenuOpen(true);
+    });
+  };
 
-  const closeMenu = () => setIsActionMenuOpen(false)
+  const closeMenu = () => setIsActionMenuOpen(false);
 
   useEffect(() => {
     Animated.timing(actionMenuProgress, {
@@ -95,81 +191,113 @@ const Home = () => {
       useNativeDriver: true,
     }).start(({ finished }) => {
       // Remove the layer only after the closing animation.
-      if (finished && !isActionMenuOpen) setAnchor(null)
-    })
-  }, [actionMenuProgress, isActionMenuOpen])
+      if (finished && !isActionMenuOpen) setAnchor(null);
+    });
+  }, [actionMenuProgress, isActionMenuOpen]);
 
   // The whole plus turns together: at 135 degrees it reads as an x.
   const iconRotation = actionMenuProgress.interpolate({
     inputRange: [0, 1],
     outputRange: ["0deg", "135deg"],
-  })
+  });
 
   // The menu grows out of the + button and shrinks back into it.
   const menuScale = actionMenuProgress.interpolate({
     inputRange: [0, 1],
     outputRange: [0.4, 1],
-  })
+  });
   const menuTranslateY = actionMenuProgress.interpolate({
     inputRange: [0, 1],
     outputRange: [24, 0],
-  })
+  });
 
-  const menuWidth = Math.min(MENU_MAX_WIDTH, screenWidth - SCREEN_EDGE_GAP * 2)
+  const menuWidth = Math.min(
+    MENU_MAX_WIDTH,
+    screenWidth - SCREEN_EDGE_GAP * 2,
+  );
 
   const tileWidth = Math.floor(
-    (menuWidth - MENU_PADDING * 2 - MENU_BORDER * 2 - TILE_GAP) / 2,
-  )
+    (
+      menuWidth -
+      MENU_PADDING * 2 -
+      MENU_BORDER * 2 -
+      TILE_GAP
+    ) / 2,
+  );
 
-  const userName = "Nithilesh"
-  const firstName = userName.trim().split(/\s+/)[0] ?? ""
+  const userName = "Nithilesh";
+  const firstName = userName.trim().split(/\s+/)[0] ?? "";
 
   const formattedDate = new Date()
     .toLocaleDateString("en-IN", {
       weekday: "short",
       day: "2-digit",
     })
-    .replace(",", "")
+    .replace(",", "");
 
   const handleQuickAction = (actionId) => {
     // Remove the layer at once so it doesn't linger over the next screen.
-    setIsActionMenuOpen(false)
-    setAnchor(null)
-    actionMenuProgress.setValue(0)
+    setIsActionMenuOpen(false);
+    setAnchor(null);
+    actionMenuProgress.setValue(0);
+
+    const selectedVehicleParams =
+      selectedVehicle && { vehicleId: selectedVehicle.id };
 
     if (actionId === "expense") {
-      router.push("/onboarding/add-fuel")
+      router.push(
+        selectedVehicleParams
+          ? {
+              pathname: "/onboarding/add-fuel",
+              params: selectedVehicleParams,
+            }
+          : "/onboarding/add-fuel",
+      );
+    } else if (actionId === "vehicle") {
+      router.push("/onboarding/add-vehicle");
+    } else if (actionId === "service") {
+      router.push(
+        selectedVehicleParams
+          ? {
+              pathname: "/onboarding/add-service",
+              params: selectedVehicleParams,
+            }
+          : "/onboarding/add-service",
+      );
+    } else if (actionId === "odometer") {
+      router.push(
+        selectedVehicleParams
+          ? {
+              pathname: "/onboarding/update-km",
+              params: selectedVehicleParams,
+            }
+          : "/onboarding/update-km",
+      );
     }
-
-    if (actionId === "vehicle") {
-      router.push("/onboarding/add-vehicle")
-    }
-
-    // Add navigation for service and odometer here.
-  }
+  };
 
   useFocusEffect(
     useCallback(() => {
-      let isCurrent = true
+      let isCurrent = true;
 
       fetchHomeDashboard()
         .then((data) => {
           if (isCurrent) {
-            setDashboard(data)
-            setDashboardError(null)
+            setDashboard(data);
+            setDashboardError(null);
           }
         })
         .catch((error) => {
           if (isCurrent) {
-            setDashboardError(error)
+            setDashboardError(error);
           }
-        })
+        });
 
       return () => {
-        isCurrent = false
-      }
+        isCurrent = false;
+      };
     }, []),
-  )
+  );
 
   return (
     <View style={styles.container}>
@@ -179,6 +307,8 @@ const Home = () => {
         style={[styles.content, anchor && styles.contentBlurred]}
       >
         <ScrollView
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
@@ -201,7 +331,9 @@ const Home = () => {
             />
 
             <View style={styles.greetingHeader}>
-              <AppText style={styles.dateText}>{formattedDate}</AppText>
+              <AppText style={styles.dateText}>
+                {formattedDate}
+              </AppText>
 
               <AppText
                 style={styles.greetingText}
@@ -222,22 +354,44 @@ const Home = () => {
                 )}
               </AppText>
             </View>
+
+            {/* Part of the header, so it scrolls away with it */}
+            <NotificationBell style={styles.bell} />
           </View>
 
           <View style={styles.vehicleSection}>
-            <VehicleOverview />
+            <VehicleOverview
+              selectedId={selectedVehicleId}
+              onSelect={setSelectedVehicleId}
+            />
 
             {dashboardError ? (
               <AppText style={styles.dataMessage}>
-                Couldn’t load reminders and activity. Please try again later.
+                Couldn’t load reminders and activity. Please try
+                again later.
               </AppText>
             ) : dashboard ? (
               <>
-                <ReminderCard reminder={dashboard.reminder} />
-                <RecentActivity activities={dashboard.activities} />
+                {reminders.map((reminder) => (
+                  <ReminderCard
+                    key={reminder.id}
+                    reminder={reminder}
+                    status={reminderStatus[reminder.id]}
+                    resultMs={RESULT_VISIBLE_MS}
+                    onDismissed={() => dismissReminder(reminder)}
+                    onComplete={(item) => resolveReminder(item, "done")}
+                    onSnooze={(item) => resolveReminder(item, "snoozed")}
+                  />
+                ))}
+                <RecentActivity
+                  activities={activities}
+                  onViewAll={() => router.navigate("/onboarding/tabs/insights")}
+                />
               </>
             ) : (
-              <AppText style={styles.dataMessage}>Loading dashboard...</AppText>
+              <AppText style={styles.dataMessage}>
+                Loading dashboard...
+              </AppText>
             )}
           </View>
         </ScrollView>
@@ -251,11 +405,20 @@ const Home = () => {
           // Hidden while the Modal draws its own copy, so only one shows.
           style={[styles.addButtonSlot, anchor && styles.hidden]}
         >
-          <AddButton
-            label="Open quick actions"
-            rotation={iconRotation}
-            onPress={openMenu}
-          />
+          {/* The animation sits inside the slot so the measured position stays put */}
+          <Animated.View
+            pointerEvents={fabTappable ? "auto" : "none"}
+            style={{
+              opacity: fabOpacity,
+              transform: [{ translateY: fabTranslateY }, { scale: fabScale }],
+            }}
+          >
+            <AddButton
+              label="Open quick actions"
+              rotation={iconRotation}
+              onPress={openMenu}
+            />
+          </Animated.View>
         </View>
       ) : null}
 
@@ -320,13 +483,20 @@ const Home = () => {
                   >
                     <View style={styles.actionIconChip}>
                       {action.icon ? (
-                        <Image source={action.icon} style={styles.actionIcon} />
+                        <Image
+                          source={action.icon}
+                          style={styles.actionIcon}
+                        />
                       ) : (
-                        <AppText style={styles.odometerIconText}>km</AppText>
+                        <AppText style={styles.odometerIconText}>
+                          km
+                        </AppText>
                       )}
                     </View>
 
-                    <AppText style={styles.actionLabel}>{action.label}</AppText>
+                    <AppText style={styles.actionLabel}>
+                      {action.label}
+                    </AppText>
                   </Pressable>
                 ))}
               </Animated.View>
@@ -349,8 +519,8 @@ const Home = () => {
         ) : null}
       </Modal>
     </View>
-  )
-}
+  );
+};
 
 const AddButton = ({ label, rotation, onPress }) => (
   <Pressable
@@ -376,9 +546,9 @@ const AddButton = ({ label, rotation, onPress }) => (
       </Animated.View>
     </LinearGradient>
   </Pressable>
-)
+);
 
-export default Home
+export default Home;
 
 const styles = StyleSheet.create({
   container: {
@@ -388,6 +558,12 @@ const styles = StyleSheet.create({
 
   content: {
     flex: 1,
+  },
+
+  bell: {
+    position: "absolute",
+    top: 24,
+    right: 20,
   },
 
   contentBlurred: {
@@ -492,14 +668,14 @@ const styles = StyleSheet.create({
   },
 
   odometerIconText: {
-    fontSize: 12,
+    fontSize: FONT_SIZE.caption,
     lineHeight: 16,
     fontWeight: "700",
     color: "#D49516",
   },
 
   actionLabel: {
-    fontSize: 15,
+    fontSize: FONT_SIZE.action,
     lineHeight: 20,
     fontWeight: "600",
     color: "#202020",
@@ -550,14 +726,14 @@ const styles = StyleSheet.create({
 
   dateText: {
     marginBottom: 8,
-    fontSize: 22,
+    fontSize: FONT_SIZE.page,
     lineHeight: 28,
     fontWeight: "600",
     color: "#9A9EAA",
   },
 
   greetingText: {
-    fontSize: 36,
+    fontSize: FONT_SIZE.display,
     lineHeight: 48,
     fontWeight: "600",
     letterSpacing: -1.5,
@@ -570,8 +746,8 @@ const styles = StyleSheet.create({
 
   dataMessage: {
     marginTop: 14,
-    fontSize: 13,
+    fontSize: FONT_SIZE.secondary,
     lineHeight: 20,
     color: "#777777",
   },
-})
+});

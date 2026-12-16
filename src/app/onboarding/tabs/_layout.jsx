@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../../../constants/typography";
 import { Tabs } from "expo-router";
 import { Image } from "react-native";
 
@@ -8,7 +9,7 @@ const _layout = () => {
         headerShown: false,
         tabBarLabelStyle: {
           fontFamily: "PlusJakartaSans_500Medium",
-          fontSize: 13,
+          fontSize: FONT_SIZE.secondary,
           color: "black",
         },
       }}

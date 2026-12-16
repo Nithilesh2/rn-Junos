@@ -1,4 +1,5 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { FONT_SIZE } from "../constants/typography";
+import { useRef, useSyncExternalStore } from "react";
 import {
   Animated,
   Image,
@@ -102,7 +103,49 @@ const SelectedShape = ({ width: w, flareLeft, flareRight }) => {
   )
 }
 
-const Home = () => {
+export const ALL_VEHICLES_ID = "all"
+
+const parseAmount = (value) => Number(String(value).replace(/[^0-9]/g, "")) || 0
+const formatRupees = (value) =>
+  `₹ ${new Intl.NumberFormat("en-IN").format(value)}`
+
+// Adds every vehicle's figures together for the "All Vehicles" card.
+const sumSpending = (list) => {
+  const total = (key) =>
+    list.reduce((sum, vehicle) => sum + parseAmount(vehicle[key]), 0)
+  const current = total("monthlySpend")
+  const last = total("lastMonth")
+  const percent = last > 0 ? Math.round((Math.abs(current - last) / last) * 100) : 0
+
+  return {
+    monthlySpend: formatRupees(current),
+    lastMonth: formatRupees(last),
+    change: last > 0 ? `${current <= last ? "↓" : "↑"} ${percent}%` : "—",
+    fuel: formatRupees(total("fuel")),
+    other: formatRupees(total("other")),
+  }
+}
+
+const ALL_ICON_COLORS = ["#8871E9", "#36B99A", "#F28B5C", "#6F9BF2"]
+
+// Four coloured squares, used as the picture on the "All Vehicles" tab.
+const TabImage = ({ tab, style }) =>
+  tab.isAll ? (
+    <Animated.View style={[style, styles.allIconBox]}>
+      <View style={styles.allGrid}>
+        {ALL_ICON_COLORS.map((color) => (
+          <View
+            key={color}
+            style={[styles.allSquare, { backgroundColor: color }]}
+          />
+        ))}
+      </View>
+    </Animated.View>
+  ) : (
+    <Animated.Image source={tab.image} style={style} resizeMode="contain" />
+  )
+
+const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
   const storedVehicles = useSyncExternalStore(
     subscribeToVehicles,
     getVehicles,
@@ -119,37 +162,38 @@ const Home = () => {
     if (secondOrder === undefined) return 1;
     return firstOrder - secondOrder;
   });
+
+  // "All Vehicles" always comes first.
+  const tabs = [
+    {
+      id: ALL_VEHICLES_ID,
+      name: "All Vehicles",
+      isAll: true,
+      ...sumSpending(vehicles),
+    },
+    ...vehicles,
+  ]
+
   const { width: screenWidth } = useWindowDimensions()
 
-  const visibleTabCount = Math.max(1, Math.min(vehicles.length, 3))
+  const visibleTabCount = Math.max(1, Math.min(tabs.length, 3))
   const tabWidth = Math.max(0, screenWidth - 32) / visibleTabCount
 
   const scrollRef = useRef(null)
   const tabLayouts = useRef({})
+  const imageScales = useRef({})
 
-  const [selectedVehicleId, setSelectedVehicleId] = useState(
-    vehicles.find((vehicle) => vehicle.id === "scooter")?.id ??
-      vehicles[0]?.id ??
-      null,
-  )
+  const selectedVehicle = tabs.find((tab) => tab.id === selectedId) ?? tabs[0]
 
-  const [imageScales] = useState(() =>
-    Object.fromEntries(
-      vehicles.map((vehicle) => [
-        vehicle.id,
-        new Animated.Value(vehicle.id === selectedVehicleId ? 1.4 : 1),
-      ]),
-    ),
-  )
-
-  const effectiveSelectedVehicleId = vehicles.some(
-    (vehicle) => vehicle.id === selectedVehicleId,
-  )
-    ? selectedVehicleId
-    : (vehicles[0]?.id ?? null)
-  const selectedVehicle =
-    vehicles.find((vehicle) => vehicle.id === effectiveSelectedVehicleId) ??
-    null
+  // One zoom value per tab, created when first needed.
+  const getScale = (id) => {
+    if (!imageScales.current[id]) {
+      imageScales.current[id] = new Animated.Value(
+        id === selectedVehicle.id ? 1.4 : 1,
+      )
+    }
+    return imageScales.current[id]
+  }
 
   const scrollToVehicle = (id) => {
     requestAnimationFrame(() => {
@@ -165,40 +209,26 @@ const Home = () => {
   }
 
   const selectVehicle = (id) => {
-    if (id === effectiveSelectedVehicleId) return
+    if (id === selectedVehicle.id) return
 
-    const currentScale = imageScales[selectedVehicle?.id]
-    const nextScale = imageScales[id]
-
-    const animations = []
-
-    if (currentScale) {
-      animations.push(
-        Animated.spring(currentScale, {
+    Animated.parallel(
+      [
+        Animated.spring(getScale(selectedVehicle.id), {
           toValue: 1,
           useNativeDriver: true,
           speed: 20,
           bounciness: 4,
         }),
-      )
-    }
-
-    if (nextScale) {
-      animations.push(
-        Animated.spring(nextScale, {
+        Animated.spring(getScale(id), {
           toValue: 1.4,
           useNativeDriver: true,
           speed: 20,
           bounciness: 4,
         }),
-      )
-    }
+      ],
+    ).start()
 
-    if (animations.length > 0) {
-      Animated.parallel(animations).start()
-    }
-
-    setSelectedVehicleId(id)
+    onSelect?.(id)
     scrollToVehicle(id)
   }
 
@@ -206,20 +236,20 @@ const Home = () => {
     tabLayouts.current[id] = event.nativeEvent.layout
   }
 
-  return selectedVehicle ? (
+  return (
     <>
       <ScrollView
         ref={scrollRef}
         horizontal
-        scrollEnabled={vehicles.length > 3}
+        scrollEnabled={tabs.length > 3}
         showsHorizontalScrollIndicator={false}
         style={styles.tabsScroll}
         contentContainerStyle={styles.tabsContent}
         keyboardShouldPersistTaps="handled"
       >
-        {vehicles.map((vehicle, index) => {
+        {tabs.map((vehicle, index) => {
           const isSelected = vehicle.id === selectedVehicle.id
-          const imageScale = imageScales[vehicle.id]
+          const imageScale = getScale(vehicle.id)
 
           if (isSelected) {
             return (
@@ -235,17 +265,14 @@ const Home = () => {
                 <SelectedShape
                   width={tabWidth}
                   flareLeft={index > 0}
-                  flareRight={index < vehicles.length - 1}
+                  flareRight={index < tabs.length - 1}
                 />
-                <Animated.Image
-                  source={vehicle.image}
+                <TabImage
+                  tab={vehicle}
                   style={[
                     styles.tabImageSelected,
-                    imageScale && {
-                      transform: [{ scale: imageScale }],
-                    },
+                    { transform: [{ scale: imageScale }] },
                   ]}
-                  resizeMode="contain"
                 />
               </Pressable>
             )
@@ -262,15 +289,12 @@ const Home = () => {
               style={[styles.tab, { width: tabWidth }]}
             >
               <InactiveShape width={tabWidth} />
-              <Animated.Image
-                source={vehicle.image}
+              <TabImage
+                tab={vehicle}
                 style={[
                   styles.tabImage,
-                  imageScale && {
-                    transform: [{ scale: imageScale }],
-                  },
+                  { transform: [{ scale: imageScale }] },
                 ]}
-                resizeMode="contain"
               />
 
               <AppText numberOfLines={1} style={styles.tabName}>
@@ -341,10 +365,10 @@ const Home = () => {
         </View>
       </View>
     </>
-  ) : null
+  )
 }
 
-export default Home
+export default VehicleOverview
 
 const styles = StyleSheet.create({
   /* Vehicle tabs */
@@ -377,7 +401,7 @@ const styles = StyleSheet.create({
   tabName: {
     maxWidth: "100%",
     marginTop: 1,
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 18,
     textAlign: "center",
     fontWeight: "600",
@@ -401,6 +425,24 @@ const styles = StyleSheet.create({
     width: 54,
     height: 58,
   },
+  allIconBox: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  allGrid: {
+    width: 34,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+  },
+
+  allSquare: {
+    width: 15,
+    height: 15,
+    borderRadius: 5,
+  },
+
   summaryCard: {
     marginTop: -1,
     paddingHorizontal: 24,
@@ -416,7 +458,7 @@ const styles = StyleSheet.create({
 
   vehicleTitle: {
     marginBottom: 12,
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     fontWeight: "500",
     color: "#111111",
     position: "relative",
@@ -429,7 +471,7 @@ const styles = StyleSheet.create({
   },
 
   monthlySpend: {
-    fontSize: 36,
+    fontSize: FONT_SIZE.display,
     lineHeight: 40,
     fontWeight: "700",
     color: "#242B0B",
@@ -445,7 +487,7 @@ const styles = StyleSheet.create({
   },
 
   changeText: {
-    fontSize: 17,
+    fontSize: FONT_SIZE.metric,
     lineHeight: 25,
     fontWeight: "600",
     color: "#FFFFFF",
@@ -453,7 +495,7 @@ const styles = StyleSheet.create({
 
   comparison: {
     marginTop: 6,
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     lineHeight: 26,
     color: "#626262",
   },
@@ -506,14 +548,14 @@ const styles = StyleSheet.create({
   },
 
   categoryTitle: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     lineHeight: 24,
     fontWeight: "500",
     color: "#111111",
   },
 
   categoryAmount: {
-    fontSize: 17,
+    fontSize: FONT_SIZE.metric,
     fontWeight: '500',
     lineHeight: 28,
     color: "#626262",

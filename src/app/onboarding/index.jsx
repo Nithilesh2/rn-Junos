@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../../constants/typography";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Image } from "expo-image";
@@ -194,7 +195,7 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
   },
   skipText: {
-    fontSize: 15,
+    fontSize: FONT_SIZE.action,
     fontWeight: "600",
     color: "#252638",
   },
@@ -220,8 +221,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   title: {
-    fontSize: 34,
-    lineHeight: 42,
+    fontSize: FONT_SIZE.display,
+    lineHeight: 48,
     fontWeight: "700",
     letterSpacing: -0.8,
     color: "#28293A",
@@ -232,8 +233,8 @@ const styles = StyleSheet.create({
   description: {
     maxWidth: 350,
     marginTop: 9,
-    fontSize: 18,
-    lineHeight: 21,
+    fontSize: FONT_SIZE.section,
+    lineHeight: 24,
     color: "#646678",
     fontWeight: 500,
   },
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingHorizontal: 20,
     color: "#B42318",
-    fontSize: 13,
+    fontSize: FONT_SIZE.secondary,
     textAlign: "center",
   },
   pagination: {

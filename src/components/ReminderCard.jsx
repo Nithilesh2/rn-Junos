@@ -1,4 +1,6 @@
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { FONT_SIZE } from "../constants/typography";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Image, Pressable, StyleSheet, View } from "react-native";
 import AppText from "./AppText";
 
 const formatDate = (dateValue) => {
@@ -29,11 +31,107 @@ const formatTime = (dateValue) => {
   })
 }
 
-const ReminderCard = ({ reminder, onSnooze, onComplete }) => {
-  if (!reminder) return null
+const RESULT_MESSAGES = {
+  done: "Marked as done",
+  snoozed: "We'll remind you later",
+}
+
+const COLLAPSE_MS = 250
+
+// Green confirmation shown in place of the card after Done / Remind Me Later.
+// It appears at once at the card's own height, stays for `visibleMs`, then
+// shrinks away so the cards below slide up into the space.
+const ResultCard = ({ reminder, status, height, visibleMs, onGone }) => {
+  const [collapse] = useState(() => new Animated.Value(1))
+  const [fullHeight, setFullHeight] = useState(null)
+  const goneRef = useRef(onGone)
+
+  useEffect(() => {
+    goneRef.current = onGone
+  })
+
+  useEffect(() => {
+    let animation
+    const timer = setTimeout(() => {
+      animation = Animated.timing(collapse, {
+        toValue: 0,
+        duration: COLLAPSE_MS,
+        useNativeDriver: false, // animates height, which can't run natively
+      })
+      animation.start(({ finished }) => {
+        if (finished) goneRef.current?.()
+      })
+    }, visibleMs)
+
+    return () => {
+      clearTimeout(timer)
+      animation?.stop()
+    }
+  }, [collapse, visibleMs])
 
   return (
-    <View style={styles.card}>
+    <Animated.View
+      accessibilityLiveRegion="polite"
+      onLayout={(event) => {
+        if (fullHeight === null) setFullHeight(event.nativeEvent.layout.height)
+      }}
+      style={[
+        styles.resultWrap,
+        fullHeight !== null && {
+          height: collapse.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, fullHeight],
+          }),
+          opacity: collapse,
+        },
+      ]}
+    >
+      <View style={[styles.resultCard, { minHeight: height || 110 }]}>
+        <View style={styles.resultBadge}>
+          <AppText style={styles.resultTick}>✓</AppText>
+        </View>
+        <View style={styles.reminderText}>
+          <AppText numberOfLines={1} style={styles.resultTitle}>
+            {RESULT_MESSAGES[status]}
+          </AppText>
+          <AppText numberOfLines={1} style={styles.resultSubtitle}>
+            {reminder.title} • {reminder.vehicleName}
+          </AppText>
+        </View>
+      </View>
+    </Animated.View>
+  )
+}
+
+const ReminderCard = ({
+  reminder,
+  status,
+  resultMs = 1800,
+  onSnooze,
+  onComplete,
+  onDismissed,
+}) => {
+  // Remember the card's height so the green card can match it exactly.
+  const [cardHeight, setCardHeight] = useState(0)
+
+  if (!reminder) return null
+  if (status) {
+    return (
+      <ResultCard
+        reminder={reminder}
+        status={status}
+        height={cardHeight}
+        visibleMs={resultMs}
+        onGone={onDismissed}
+      />
+    )
+  }
+
+  return (
+    <View
+      style={styles.card}
+      onLayout={(event) => setCardHeight(event.nativeEvent.layout.height)}
+    >
       <View style={styles.topRow}>
         <View style={styles.pill}>
           <AppText style={styles.pillText}>
@@ -116,6 +214,46 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "#FFF7DE",
   },
+  resultWrap: {
+    paddingTop: 15, // the same gap the normal card has above it
+    overflow: "hidden",
+  },
+  resultCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 15,
+    borderWidth: 1,
+    borderColor: "#8FDDB9",
+    borderRadius: 14,
+    backgroundColor: "#E6F8EF",
+  },
+  resultBadge: {
+    width: 55,
+    height: 55,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 60,
+    backgroundColor: "#00BD80",
+  },
+  resultTick: {
+    fontSize: FONT_SIZE.icon,
+    lineHeight: 32,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  resultTitle: {
+    fontSize: FONT_SIZE.section,
+    lineHeight: 24,
+    fontWeight: "600",
+    color: "#0B6B4B",
+  },
+  resultSubtitle: {
+    marginTop: 1,
+    fontSize: FONT_SIZE.body,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: "#2F7F63",
+  },
   topRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -132,7 +270,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pillText: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     lineHeight: 18,
     fontWeight: "500",
     color: "#272727",
@@ -166,14 +304,14 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   title: {
-    fontSize: 18,
+    fontSize: FONT_SIZE.section,
     lineHeight: 22,
     fontWeight: "600",
     color: "#111111",
   },
   subtitle: {
     marginTop: 1,
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 26,
     color: "#222222",
     fontWeight: "500",
@@ -210,7 +348,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   actionText: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 16,
     color: "#222222",
     fontWeight: "500",

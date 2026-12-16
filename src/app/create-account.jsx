@@ -1,3 +1,4 @@
+import { FONT_SIZE } from "../constants/typography";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -229,15 +230,15 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   title: {
-    fontSize: 29,
-    lineHeight: 38,
+    fontSize: FONT_SIZE.display,
+    lineHeight: 48,
     fontWeight: "700",
     letterSpacing: -0.8,
     color: "#252638",
   },
   subtitle: {
     marginTop: 4,
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     lineHeight: 24,
     color: "#696C7E",
   },
@@ -259,25 +260,25 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingVertical: 0,
     fontFamily: "PlusJakartaSans_400Regular",
-    fontSize: 16,
+    fontSize: FONT_SIZE.title,
     color: "#252638",
   },
   showPassword: {
     marginLeft: 8,
-    fontSize: 11,
+    fontSize: FONT_SIZE.caption,
     fontWeight: "600",
     color: "#777B8F",
   },
   feedback: {
     marginTop: 12,
-    fontSize: 12,
+    fontSize: FONT_SIZE.caption,
     lineHeight: 18,
     color: "#B42318",
   },
   terms: {
     marginTop: 18,
     marginBottom: 20,
-    fontSize: 11,
+    fontSize: FONT_SIZE.caption,
     lineHeight: 17,
     color: "#777B8D",
   },
@@ -297,7 +298,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E5E7F0",
   },
   dividerText: {
-    fontSize: 12,
+    fontSize: FONT_SIZE.caption,
     color: "#777B8D",
   },
   socialRow: {
@@ -327,12 +328,12 @@ const styles = StyleSheet.create({
     marginTop: 26,
   },
   loginPrompt: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: 600,
     color: "#737789",
   },
   loginLink: {
-    fontSize: 14,
+    fontSize: FONT_SIZE.body,
     fontWeight: "600",
     color: "#8538E8",
   },
