@@ -221,10 +221,10 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   title: {
-    fontSize: FONT_SIZE.display,
-    lineHeight: 48,
+    fontSize: FONT_SIZE.page,
+    lineHeight: 28,
     fontWeight: "700",
-    letterSpacing: -0.8,
+    letterSpacing: -0.4,
     color: "#28293A",
   },
   titleHighlight: {
@@ -233,10 +233,10 @@ const styles = StyleSheet.create({
   description: {
     maxWidth: 350,
     marginTop: 9,
-    fontSize: FONT_SIZE.section,
-    lineHeight: 24,
+    fontSize: FONT_SIZE.body,
+    lineHeight: 20,
     color: "#646678",
-    fontWeight: 500,
+    fontWeight: "400",
   },
   footer: {
     paddingTop: 12,

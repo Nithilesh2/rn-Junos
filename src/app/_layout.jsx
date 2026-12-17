@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   updateMessage: {
     marginBottom: 20,
     fontSize: FONT_SIZE.body,
-    lineHeight: 21,
+    lineHeight: 20,
     color: "#686B75",
     textAlign: "center",
   },
@@ -291,7 +291,8 @@ const styles = StyleSheet.create({
   },
   updateButtonText: {
     fontSize: FONT_SIZE.action,
-    fontWeight: "700",
+    lineHeight: 20,
+    fontWeight: "600",
     color: "#FFFFFF",
   },
   updateLaterButton: {
@@ -299,7 +300,8 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   updateLaterText: {
-    fontSize: FONT_SIZE.body,
+    fontSize: FONT_SIZE.action,
+    lineHeight: 20,
     fontWeight: "600",
     color: "#686B75",
   },

@@ -1,15 +1,9 @@
-import { FONT_SIZE } from "../../../../constants/typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import AppText from "../../../../components/AppText";
+import { BRAND_GRADIENT_COLORS } from "../../../../components/GradientText";
 import {
   CATEGORY_CONFIG,
   ExpenseDonut,
@@ -19,6 +13,7 @@ import {
   PageHeader,
   SectionHeading,
 } from "../../../../components/InsightsComponents";
+import { FONT_SIZE } from "../../../../constants/typography";
 import useInsightsData from "../../../../hooks/useInsightsData";
 import {
   filterInsightActivities,
@@ -27,39 +22,38 @@ import {
   getTotalExpenses,
   INSIGHT_PERIODS,
 } from "../../../../services/insights";
-import { BRAND_GRADIENT_COLORS } from "../../../../components/GradientText";
 
 const TABS = [
   { id: "category", label: "By Category" },
   { id: "vehicle", label: "By Vehicle" },
   { id: "month", label: "By Month" },
-];
+]
 
-const getParam = (value) => (Array.isArray(value) ? value[0] : value);
+const getParam = (value) => (Array.isArray(value) ? value[0] : value)
 
 const ExpenseBreakdown = () => {
-  const params = useLocalSearchParams();
-  const initialPeriod = getParam(params.period);
-  const requestedVehicleId = getParam(params.vehicleId);
-  const initialCategory = getParam(params.category);
-  const { vehicles, activities, error } = useInsightsData();
+  const params = useLocalSearchParams()
+  const initialPeriod = getParam(params.period)
+  const requestedVehicleId = getParam(params.vehicleId)
+  const initialCategory = getParam(params.category)
+  const { vehicles, activities, error } = useInsightsData()
   const [period, setPeriod] = useState(
     INSIGHT_PERIODS.includes(initialPeriod) ? initialPeriod : "This Month",
-  );
+  )
   const [selectedVehicleId, setSelectedVehicleId] = useState(
     requestedVehicleId || "all",
-  );
-  const [tab, setTab] = useState("category");
+  )
+  const [tab, setTab] = useState("category")
   const selectedVehicle =
-    vehicles.find((vehicle) => vehicle.id === selectedVehicleId) ?? null;
-  const filterVehicleId = selectedVehicle?.id ?? null;
+    vehicles.find((vehicle) => vehicle.id === selectedVehicleId) ?? null
+  const filterVehicleId = selectedVehicle?.id ?? null
   const vehicleOptions = [
     { value: "all", label: "All Vehicles" },
     ...vehicles.map((vehicle) => ({
       value: vehicle.id,
       label: vehicle.name,
     })),
-  ];
+  ]
   const filteredActivities = useMemo(
     () =>
       filterInsightActivities(
@@ -69,22 +63,17 @@ const ExpenseBreakdown = () => {
         filterVehicleId,
       ),
     [activities, vehicles, period, filterVehicleId],
-  );
+  )
   const categories = useMemo(
     () => getCategoryTotals(filteredActivities),
     [filteredActivities],
-  );
-  const total = getTotalExpenses(filteredActivities);
+  )
+  const total = getTotalExpenses(filteredActivities)
   const monthlySeries = useMemo(
     () =>
-      getMonthlyExpenseSeries(
-        activities ?? [],
-        vehicles,
-        filterVehicleId,
-        6,
-      ),
+      getMonthlyExpenseSeries(activities ?? [], vehicles, filterVehicleId, 6),
     [activities, vehicles, filterVehicleId],
-  );
+  )
   const vehicleTotals = vehicles
     .map((vehicle) => ({
       vehicle,
@@ -98,7 +87,7 @@ const ExpenseBreakdown = () => {
       ),
     }))
     .filter((item) => item.total > 0)
-    .sort((first, second) => second.total - first.total);
+    .sort((first, second) => second.total - first.total)
 
   return (
     <View style={styles.screen}>
@@ -113,7 +102,7 @@ const ExpenseBreakdown = () => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <PageHeader title="Expense Breakdown" back />
+        <PageHeader title="Expense Breakdown" back style={styles.pageHeader} />
         <View style={styles.filterLine}>
           <InsightFilter
             title="Vehicle"
@@ -146,10 +135,10 @@ const ExpenseBreakdown = () => {
               <View style={styles.legend}>
                 {categories.map((item) => {
                   const config =
-                    CATEGORY_CONFIG[item.category] ?? CATEGORY_CONFIG.other;
+                    CATEGORY_CONFIG[item.category] ?? CATEGORY_CONFIG.other
                   const percentage = total
                     ? Math.round((item.amount / total) * 100)
-                    : 0;
+                    : 0
                   return (
                     <View key={item.category} style={styles.legendRow}>
                       <View
@@ -158,10 +147,7 @@ const ExpenseBreakdown = () => {
                           { backgroundColor: config.color },
                         ]}
                       />
-                      <AppText
-                        numberOfLines={1}
-                        style={styles.legendLabel}
-                      >
+                      <AppText numberOfLines={1} style={styles.legendLabel}>
                         {config.label}
                       </AppText>
                       <AppText style={styles.legendAmount}>
@@ -171,7 +157,7 @@ const ExpenseBreakdown = () => {
                         {percentage}%
                       </AppText>
                     </View>
-                  );
+                  )
                 })}
                 {!categories.length ? (
                   <AppText style={styles.emptyText}>
@@ -184,7 +170,7 @@ const ExpenseBreakdown = () => {
             <View style={styles.contentPanel}>
               <View style={styles.tabs}>
                 {TABS.map((item) => {
-                  const selected = tab === item.id;
+                  const selected = tab === item.id
                   return (
                     <Pressable
                       key={item.id}
@@ -208,7 +194,7 @@ const ExpenseBreakdown = () => {
                         <AppText style={styles.tabText}>{item.label}</AppText>
                       )}
                     </Pressable>
-                  );
+                  )
                 })}
               </View>
               {tab === "category" ? (
@@ -302,7 +288,9 @@ const ExpenseBreakdown = () => {
               </LinearGradient>
               <View style={styles.bannerCopy}>
                 <AppText style={styles.bannerTitle}>
-                  {total ? `${formatCurrency(total)} total expenses` : "Start tracking your expenses"}
+                  {total
+                    ? `${formatCurrency(total)} total expenses`
+                    : "Start tracking your expenses"}
                 </AppText>
                 <AppText style={styles.bannerDescription}>
                   {selectedVehicle?.name ?? "All vehicles"} • {period}
@@ -313,33 +301,32 @@ const ExpenseBreakdown = () => {
         )}
       </ScrollView>
     </View>
-  );
-};
+  )
+}
 
 const CategoryRow = ({ item, total, highlighted }) => {
-  const config = CATEGORY_CONFIG[item.category] ?? CATEGORY_CONFIG.other;
-  const percentage = total ? Math.round((item.amount / total) * 100) : 0;
+  const config = CATEGORY_CONFIG[item.category] ?? CATEGORY_CONFIG.other
+  const percentage = total ? Math.round((item.amount / total) * 100) : 0
   return (
     <View
-      style={[
-        styles.categoryRow,
-        highlighted && styles.categoryRowHighlighted,
-      ]}
+      style={[styles.categoryRow, highlighted && styles.categoryRowHighlighted]}
     >
       <Image source={config.icon} style={styles.categoryIcon} />
       <View style={styles.categoryInfo}>
         <AppText style={styles.categoryName}>{config.label}</AppText>
-        <AppText style={styles.categoryPercent}>{percentage}% of spending</AppText>
+        <AppText style={styles.categoryPercent}>
+          {percentage}% of spending
+        </AppText>
       </View>
       <AppText style={styles.categoryAmount}>
         {formatCurrency(item.amount)}
       </AppText>
       <AppText style={styles.rowArrow}>›</AppText>
     </View>
-  );
-};
+  )
+}
 
-export default ExpenseBreakdown;
+export default ExpenseBreakdown
 
 const styles = StyleSheet.create({
   screen: {
@@ -357,6 +344,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 10,
     paddingBottom: 32,
+  },
+  pageHeader: {
+    alignSelf: "center",
   },
   filterLine: {
     flexDirection: "row",
@@ -614,4 +604,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: "#777987",
   },
-});
+})

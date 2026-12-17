@@ -1,7 +1,9 @@
-import { FONT_SIZE } from "../constants/typography";
-import { useRef, useSyncExternalStore } from "react";
+/* eslint-disable react-hooks/purity */
+/* eslint-disable react-hooks/refs */
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Animated,
+  Easing,
   Image,
   Pressable,
   ScrollView,
@@ -11,11 +13,9 @@ import {
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import ArrowDownIcon from "../../assets/Icons/ArrowDown";
+import { FONT_SIZE } from "../constants/typography";
+import { getVehicles, subscribeToVehicles } from "../services/vehicles";
 import AppText from "./AppText";
-import {
-  getVehicles,
-  subscribeToVehicles,
-} from "../services/vehicles";
 
 const VEHICLE_SPENDING = {
   scooter: {
@@ -39,7 +39,7 @@ const VEHICLE_SPENDING = {
     fuel: "₹ 8,900",
     other: "₹ 3,500",
   },
-};
+}
 
 const EMPTY_SPENDING = {
   monthlySpend: "₹ 0",
@@ -47,19 +47,28 @@ const EMPTY_SPENDING = {
   change: null,
   fuel: "₹ 0",
   other: "₹ 0",
-};
+}
 
 const DEFAULT_VEHICLE_ORDER = {
   scooter: 0,
   bike: 1,
   car: 2,
-};
+}
 
-const TAB_HEIGHT = 88
+const TAB_HEIGHT = 77
 const FOOT = 20 // how far the selected tab curves out over its neighbours
 const SEAM = 2 // how far the white tab overlaps the card, to hide its border
 const BORDER = "#A6B9F4"
 const INACTIVE_BG = "#E7EDFC"
+
+const TITLE_LH = Math.round(FONT_SIZE.section * 1.3)
+const NAME_SCALE = FONT_SIZE.body / FONT_SIZE.section
+const NAME_CENTER_Y = TAB_HEIGHT - 13 // middle of the name under a tab image
+const TITLE_CENTER_Y = TAB_HEIGHT + 12 + TITLE_LH / 2 // middle of the heading
+const TITLE_X = 25 // left edge of the heading (card border + padding)
+const IMAGE_SHIFT = 16 // how far a tab image moves when its name leaves/arrives
+const FLIGHT_MS = 380
+const RETURN_MS = 50 // the previous name going back to its tab
 
 // Slanted tab, used for every unselected vehicle.
 const InactiveShape = ({ width: w }) => {
@@ -104,6 +113,63 @@ const SelectedShape = ({ width: w, flareLeft, flareRight }) => {
   )
 }
 
+const Flyer = ({ text, from, to, onDone, duration = FLIGHT_MS }) => {
+  const progress = useRef(new Animated.Value(0)).current
+  const [box, setBox] = useState(null)
+
+  const handleLayout = (event) => {
+    if (box) return
+    const { width } = event.nativeEvent.layout
+    const place = (end) => ({
+      x: end.centerX != null ? end.centerX - (width * end.scale) / 2 : end.left,
+      y: end.centerY - (TITLE_LH * end.scale) / 2,
+      scale: end.scale,
+    })
+
+    setBox({ from: place(from), to: place(to) })
+  }
+
+  useEffect(() => {
+    if (!box) return
+
+    Animated.timing(progress, {
+      toValue: 1,
+      duration,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) onDone()
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [box])
+
+  const range = (key) => (box ? [box.from[key], box.to[key]] : [0, 0])
+  const lerp = (key) =>
+    progress.interpolate({ inputRange: [0, 1], outputRange: range(key) })
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      onLayout={handleLayout}
+      style={[
+        styles.flyer,
+        {
+          opacity: box ? 1 : 0,
+          transform: [
+            { translateX: lerp("x") },
+            { translateY: lerp("y") },
+            { scale: box ? lerp("scale") : 1 },
+          ],
+        },
+      ]}
+    >
+      <AppText numberOfLines={1} style={styles.flyerText}>
+        {text}
+      </AppText>
+    </Animated.View>
+  )
+}
+
 export const ALL_VEHICLES_ID = "all"
 
 const parseAmount = (value) => Number(String(value).replace(/[^0-9]/g, "")) || 0
@@ -116,7 +182,8 @@ const sumSpending = (list) => {
     list.reduce((sum, vehicle) => sum + parseAmount(vehicle[key]), 0)
   const current = total("monthlySpend")
   const last = total("lastMonth")
-  const percent = last > 0 ? Math.round((Math.abs(current - last) / last) * 100) : 0
+  const percent =
+    last > 0 ? Math.round((Math.abs(current - last) / last) * 100) : 0
 
   return {
     monthlySpend: formatRupees(current),
@@ -151,18 +218,20 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
     subscribeToVehicles,
     getVehicles,
     getVehicles,
-  );
-  const vehicles = storedVehicles.map((vehicle) => ({
-    ...vehicle,
-    ...(VEHICLE_SPENDING[vehicle.id] ?? EMPTY_SPENDING),
-  })).sort((first, second) => {
-    const firstOrder = DEFAULT_VEHICLE_ORDER[first.id];
-    const secondOrder = DEFAULT_VEHICLE_ORDER[second.id];
+  )
+  const vehicles = storedVehicles
+    .map((vehicle) => ({
+      ...vehicle,
+      ...(VEHICLE_SPENDING[vehicle.id] ?? EMPTY_SPENDING),
+    }))
+    .sort((first, second) => {
+      const firstOrder = DEFAULT_VEHICLE_ORDER[first.id]
+      const secondOrder = DEFAULT_VEHICLE_ORDER[second.id]
 
-    if (firstOrder === undefined) return secondOrder === undefined ? 0 : -1;
-    if (secondOrder === undefined) return 1;
-    return firstOrder - secondOrder;
-  });
+      if (firstOrder === undefined) return secondOrder === undefined ? 0 : -1
+      if (secondOrder === undefined) return 1
+      return firstOrder - secondOrder
+    })
 
   // "All Vehicles" always comes first.
   const tabs = [
@@ -183,6 +252,10 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
   const scrollRef = useRef(null)
   const tabLayouts = useRef({})
   const imageScales = useRef({})
+  const imageShifts = useRef({})
+  const scrollX = useRef(0)
+  const flightsLeft = useRef(0)
+  const [flight, setFlight] = useState(null)
 
   const selectedVehicle = tabs.find((tab) => tab.id === selectedId) ?? tabs[0]
 
@@ -194,6 +267,34 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
       )
     }
     return imageScales.current[id]
+  }
+
+  // Vertical offset of a tab image while it settles into its new position.
+  const getShift = (id) => {
+    if (!imageShifts.current[id]) {
+      imageShifts.current[id] = new Animated.Value(0)
+    }
+    return imageShifts.current[id]
+  }
+
+  const tabCenterX = (id, offset = scrollX.current) => {
+    const layout = tabLayouts.current[id]
+    return layout ? layout.x + layout.width / 2 - offset : null
+  }
+
+  // Where the tab strip will end up after it auto-scrolls to a tab.
+  const scrollDestination = (id) => {
+    const layout = tabLayouts.current[id]
+    if (!layout) return scrollX.current
+
+    const maxScroll = Math.max(0, tabWidth * tabs.length - (screenWidth - 32))
+    const wanted = layout.x + layout.width / 2 - screenWidth / 2 + 16
+    return Math.min(maxScroll, Math.max(0, wanted))
+  }
+
+  const finishFlight = () => {
+    flightsLeft.current -= 1
+    if (flightsLeft.current <= 0) setFlight(null)
   }
 
   const scrollToVehicle = (id) => {
@@ -212,22 +313,45 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
   const selectVehicle = (id) => {
     if (id === selectedVehicle.id) return
 
-    Animated.parallel(
-      [
-        Animated.spring(getScale(selectedVehicle.id), {
-          toValue: 1,
-          useNativeDriver: true,
-          speed: 20,
-          bounciness: 4,
-        }),
-        Animated.spring(getScale(id), {
-          toValue: 1.4,
-          useNativeDriver: true,
-          speed: 20,
-          bounciness: 4,
-        }),
-      ],
-    ).start()
+    const fromId = selectedVehicle.id
+    // The strip scrolls while the names fly, so aim for where tabs will be.
+    const destination = scrollDestination(id)
+    const fromCenter = tabCenterX(fromId, destination)
+    const toCenter = tabCenterX(id)
+    const isScrolling = Math.abs(destination - scrollX.current) > 1
+    const target = tabs.find((tab) => tab.id === id)
+
+    // Names fly between the tab and the heading; images slide with them.
+    if (fromCenter != null && toCenter != null && target) {
+      flightsLeft.current = 2
+      setFlight({
+        key: Date.now(),
+        fromId,
+        fromName: selectedVehicle.name,
+        fromCenter,
+        toName: target.name,
+        toCenter,
+        returnMs: isScrolling ? FLIGHT_MS : RETURN_MS,
+      })
+    }
+
+    getShift(id).setValue(-IMAGE_SHIFT)
+    getShift(fromId).setValue(IMAGE_SHIFT)
+
+    const spring = (value, toValue) =>
+      Animated.spring(value, {
+        toValue,
+        useNativeDriver: true,
+        speed: 20,
+        bounciness: 4,
+      })
+
+    Animated.parallel([
+      spring(getScale(fromId), 1),
+      spring(getScale(id), 1.4),
+      spring(getShift(id), 0),
+      spring(getShift(fromId), 0),
+    ]).start()
 
     onSelect?.(id)
     scrollToVehicle(id)
@@ -238,10 +362,14 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
   }
 
   return (
-    <>
+    <View style={styles.root}>
       <ScrollView
         ref={scrollRef}
         horizontal
+        onScroll={(event) => {
+          scrollX.current = event.nativeEvent.contentOffset.x
+        }}
+        scrollEventThrottle={16}
         scrollEnabled={tabs.length > 3}
         showsHorizontalScrollIndicator={false}
         style={styles.tabsScroll}
@@ -251,6 +379,7 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
         {tabs.map((vehicle, index) => {
           const isSelected = vehicle.id === selectedVehicle.id
           const imageScale = getScale(vehicle.id)
+          const imageShift = getShift(vehicle.id)
 
           if (isSelected) {
             return (
@@ -272,7 +401,12 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
                   tab={vehicle}
                   style={[
                     styles.tabImageSelected,
-                    { transform: [{ scale: imageScale }] },
+                    {
+                      transform: [
+                        { translateY: imageShift },
+                        { scale: imageScale },
+                      ],
+                    },
                   ]}
                 />
               </Pressable>
@@ -294,11 +428,22 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
                 tab={vehicle}
                 style={[
                   styles.tabImage,
-                  { transform: [{ scale: imageScale }] },
+                  {
+                    transform: [
+                      { translateY: imageShift },
+                      { scale: imageScale },
+                    ],
+                  },
                 ]}
               />
 
-              <AppText numberOfLines={1} style={styles.tabName}>
+              <AppText
+                numberOfLines={1}
+                style={[
+                  styles.tabName,
+                  flight?.fromId === vehicle.id && styles.hidden,
+                ]}
+              >
                 {vehicle.name}
               </AppText>
             </Pressable>
@@ -307,7 +452,9 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
       </ScrollView>
 
       <View style={styles.summaryCard}>
-        <AppText style={styles.vehicleTitle}>{selectedVehicle.name}</AppText>
+        <AppText style={[styles.vehicleTitle, flight && styles.hidden]}>
+          {selectedVehicle.name}
+        </AppText>
 
         <View style={styles.spendRow}>
           <AppText style={styles.monthlySpend}>
@@ -372,13 +519,64 @@ const VehicleOverview = ({ selectedId = ALL_VEHICLES_ID, onSelect }) => {
           </View>
         </View>
       </View>
-    </>
+
+      {flight && (
+        <>
+          <Flyer
+            key={`${flight.key}-down`}
+            text={flight.toName}
+            from={{
+              centerX: flight.toCenter,
+              centerY: NAME_CENTER_Y,
+              scale: NAME_SCALE,
+            }}
+            to={{ left: TITLE_X, centerY: TITLE_CENTER_Y, scale: 1 }}
+            onDone={finishFlight}
+          />
+          <Flyer
+            key={`${flight.key}-up`}
+            text={flight.fromName}
+            from={{ left: TITLE_X, centerY: TITLE_CENTER_Y, scale: 1 }}
+            to={{
+              centerX: flight.fromCenter,
+              centerY: NAME_CENTER_Y,
+              scale: NAME_SCALE,
+            }}
+            onDone={finishFlight}
+            duration={flight.returnMs}
+          />
+        </>
+      )}
+    </View>
   )
 }
 
 export default VehicleOverview
 
 const styles = StyleSheet.create({
+  root: {
+    position: "relative",
+  },
+
+  hidden: {
+    opacity: 0,
+  },
+
+  flyer: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    zIndex: 50,
+    transformOrigin: "left top",
+  },
+
+  flyerText: {
+    fontSize: FONT_SIZE.section,
+    lineHeight: TITLE_LH,
+    fontWeight: "500",
+    color: "#111111",
+  },
+
   /* Vehicle tabs */
   tabsScroll: {
     flexGrow: 0,
@@ -395,29 +593,29 @@ const styles = StyleSheet.create({
   tab: {
     height: TAB_HEIGHT - 1,
     marginBottom: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     paddingBottom: 6,
     alignItems: "center",
     justifyContent: "flex-end",
   },
 
   tabImage: {
-    width: 52,
-    height: 50,
+    width: 44,
+    height: 46,
   },
 
   tabName: {
     maxWidth: "100%",
-    marginTop: 1,
+    marginTop: 0,
     fontSize: FONT_SIZE.body,
-    lineHeight: 18,
+    lineHeight: 16,
     textAlign: "center",
     fontWeight: "600",
   },
 
   tabSelected: {
     height: TAB_HEIGHT,
-    paddingBottom: 8,
+    paddingBottom: 10,
     alignItems: "center",
     justifyContent: "flex-end",
     zIndex: 2,
@@ -430,8 +628,8 @@ const styles = StyleSheet.create({
   },
 
   tabImageSelected: {
-    width: 54,
-    height: 58,
+    width: 43,
+    height: 45,
   },
   allIconBox: {
     alignItems: "center",
@@ -439,23 +637,23 @@ const styles = StyleSheet.create({
   },
 
   allGrid: {
-    width: 34,
+    width: 26,
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 4,
+    gap: 3,
   },
 
   allSquare: {
-    width: 15,
-    height: 15,
-    borderRadius: 5,
+    width: 11.5,
+    height: 11.5,
+    borderRadius: 4,
   },
 
   summaryCard: {
     marginTop: -1,
     paddingHorizontal: 24,
-    paddingTop: 28,
-    paddingBottom: 24,
+    paddingTop: 12,
+    paddingBottom: 16,
     borderWidth: 1,
     borderColor: BORDER,
     borderTopEndRadius: 0,
@@ -465,8 +663,9 @@ const styles = StyleSheet.create({
   },
 
   vehicleTitle: {
-    marginBottom: 12,
+    marginBottom: 10,
     fontSize: FONT_SIZE.section,
+    lineHeight: TITLE_LH,
     fontWeight: "500",
     color: "#111111",
     position: "relative",
@@ -479,8 +678,8 @@ const styles = StyleSheet.create({
   },
 
   monthlySpend: {
-    fontSize: FONT_SIZE.display,
-    lineHeight: 40,
+    fontSize: FONT_SIZE.brand,
+    lineHeight: 35,
     fontWeight: "700",
     color: "#242B0B",
     letterSpacing: -1.4,
@@ -490,24 +689,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    marginLeft: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    marginLeft: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 24,
     backgroundColor: "#00BD80",
   },
 
   changeText: {
-    fontSize: FONT_SIZE.metric,
-    lineHeight: 25,
+    fontSize: FONT_SIZE.body,
+    lineHeight: 22,
     fontWeight: "600",
     color: "#FFFFFF",
   },
 
   comparison: {
-    marginTop: 6,
-    fontSize: FONT_SIZE.section,
-    lineHeight: 26,
+    marginTop: 4,
+    fontSize: FONT_SIZE.metric,
+    lineHeight: 22,
     color: "#626262",
   },
 
@@ -532,8 +731,8 @@ const styles = StyleSheet.create({
   },
 
   categoryIcon: {
-    width: 56,
-    height: 60,
+    width: 52,
+    height: 54,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 11,
@@ -548,8 +747,8 @@ const styles = StyleSheet.create({
   },
 
   categoryImage: {
-    width: 42,
-    height: 42,
+    width: 36,
+    height: 38,
   },
 
   categoryText: {
@@ -559,16 +758,16 @@ const styles = StyleSheet.create({
   },
 
   categoryTitle: {
-    fontSize: FONT_SIZE.title,
-    lineHeight: 24,
+    fontSize: FONT_SIZE.action,
+    lineHeight: 22,
     fontWeight: "500",
     color: "#111111",
   },
 
   categoryAmount: {
-    fontSize: FONT_SIZE.metric,
-    fontWeight: '500',
-    lineHeight: 28,
+    fontSize: FONT_SIZE.title,
+    fontWeight: "500",
+    lineHeight: 26,
     color: "#626262",
   },
 })

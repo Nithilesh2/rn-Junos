@@ -327,15 +327,15 @@ const styles = StyleSheet.create({
   title: {
     marginTop: 5,
     fontSize: FONT_SIZE.page,
-    lineHeight: 29,
+    lineHeight: 28,
     fontWeight: "700",
     color: "#1C2031",
   },
   subtitle: {
     maxWidth: 260,
     marginTop: 2,
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 18,
+    fontSize: FONT_SIZE.body,
+    lineHeight: 20,
     color: "#5F6271",
   },
   filters: {

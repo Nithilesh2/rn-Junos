@@ -230,16 +230,16 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   title: {
-    fontSize: FONT_SIZE.display,
-    lineHeight: 48,
+    fontSize: FONT_SIZE.page,
+    lineHeight: 28,
     fontWeight: "700",
-    letterSpacing: -0.8,
+    letterSpacing: -0.4,
     color: "#252638",
   },
   subtitle: {
     marginTop: 4,
     fontSize: FONT_SIZE.body,
-    lineHeight: 24,
+    lineHeight: 20,
     color: "#696C7E",
   },
   form: {

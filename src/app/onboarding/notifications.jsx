@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: FONT_SIZE.page,
     lineHeight: 28,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#111111",
   },
   menuButton: {
@@ -224,8 +224,8 @@ const styles = StyleSheet.create({
   },
   itemMessage: {
     marginTop: 2,
-    fontSize: FONT_SIZE.action,
-    lineHeight: 22,
+    fontSize: FONT_SIZE.body,
+    lineHeight: 20,
     color: "#666666",
   },
   itemTime: {

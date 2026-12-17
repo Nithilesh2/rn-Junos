@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: FONT_SIZE.page,
     lineHeight: 28,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#242424",
   },
   vehicleList: {
@@ -644,8 +644,8 @@ const styles = StyleSheet.create({
   selectedVehicleSubtitle: {
     marginTop: 1,
     fontSize: FONT_SIZE.body,
-    fweight: 400,
-    lineHeight: 18,
+    fontWeight: "400",
+    lineHeight: 20,
     color: "#595959",
     marginLeft: 5,
   },
@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#D6D6D6",
   },
   buttonText: {
-    fontSize: FONT_SIZE.section,
+    fontSize: FONT_SIZE.action,
     lineHeight: 20,
     fontWeight: "600",
     color: "#FFFFFF",

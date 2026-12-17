@@ -1,14 +1,16 @@
-import { FONT_SIZE } from "../../../../constants/typography";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import {
+  Animated,
+  Easing,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
 import AppText from "../../../../components/AppText";
+import { BRAND_GRADIENT_COLORS } from "../../../../components/GradientText";
 import {
   InsightFilter,
   PageHeader,
@@ -16,6 +18,7 @@ import {
   TrendLineChart,
   VehicleInsightRow,
 } from "../../../../components/InsightsComponents";
+import { FONT_SIZE } from "../../../../constants/typography";
 import useInsightsData from "../../../../hooks/useInsightsData";
 import {
   getDistanceTrend,
@@ -23,58 +26,78 @@ import {
   getVehicleDistanceKm,
   getVehicleMileage,
 } from "../../../../services/insights";
-import { BRAND_GRADIENT_COLORS } from "../../../../components/GradientText";
 
 const MODES = [
   { id: "mileage", label: "Mileage" },
   { id: "distance", label: "Distance" },
-];
+]
 
-const getParam = (value) => (Array.isArray(value) ? value[0] : value);
+const getParam = (value) => (Array.isArray(value) ? value[0] : value)
 const formatDistance = (distance) =>
-  `${Math.round(distance).toLocaleString("en-IN")} km`;
+  `${Math.round(distance).toLocaleString("en-IN")} km`
 
 const MileageInsights = () => {
-  const params = useLocalSearchParams();
-  const { vehicles, activities, error } = useInsightsData();
-  const requestedMode = getParam(params.metric);
-  const requestedVehicleId = getParam(params.vehicleId);
+  const params = useLocalSearchParams()
+  const { vehicles, activities, error } = useInsightsData()
+  const requestedMode = getParam(params.metric)
+  const requestedVehicleId = getParam(params.vehicleId)
   const [mode, setMode] = useState(
     requestedMode === "distance" ? "distance" : "mileage",
-  );
+  )
+  const [modeProgress] = useState(
+    () => new Animated.Value(mode === "distance" ? 1 : 0),
+  )
+  const [modeTabsWidth, setModeTabsWidth] = useState(0)
   const [selectedVehicleId, setSelectedVehicleId] = useState(
     requestedVehicleId || "all",
-  );
+  )
   const selectedVehicle =
-    vehicles.find((vehicle) => vehicle.id === selectedVehicleId) ?? null;
-  const filterVehicleId = selectedVehicle?.id ?? null;
+    vehicles.find((vehicle) => vehicle.id === selectedVehicleId) ?? null
+  const filterVehicleId = selectedVehicle?.id ?? null
   const vehicleOptions = [
     { value: "all", label: "All Vehicles" },
     ...vehicles.map((vehicle) => ({
       value: vehicle.id,
       label: vehicle.name,
     })),
-  ];
-  const visibleVehicles = selectedVehicle ? [selectedVehicle] : vehicles;
+  ]
+  const visibleVehicles = selectedVehicle ? [selectedVehicle] : vehicles
   const mileages = visibleVehicles
     .map(getVehicleMileage)
-    .filter(Number.isFinite);
+    .filter(Number.isFinite)
   const distances = visibleVehicles
     .map(getVehicleDistanceKm)
-    .filter(Number.isFinite);
+    .filter(Number.isFinite)
   const averageMileage = mileages.length
     ? mileages.reduce((total, value) => total + value, 0) / mileages.length
-    : null;
-  const totalDistance = distances.reduce((total, value) => total + value, 0);
+    : null
+  const totalDistance = distances.reduce((total, value) => total + value, 0)
   const mileageSeries = useMemo(
     () => getMileageTrend(activities ?? [], vehicles, filterVehicleId),
     [activities, vehicles, filterVehicleId],
-  );
+  )
   const distanceSeries = useMemo(
     () => getDistanceTrend(activities ?? [], vehicles, filterVehicleId),
     [activities, vehicles, filterVehicleId],
-  );
-  const selectedSeries = mode === "mileage" ? mileageSeries : distanceSeries;
+  )
+  const selectedSeries = mode === "mileage" ? mileageSeries : distanceSeries
+  const modeTabWidth = Math.max((modeTabsWidth - 8) / 2, 0)
+  const modeIndicatorTranslateX = modeProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, modeTabWidth],
+  })
+
+  const selectMode = (nextMode) => {
+    if (nextMode === mode) return
+
+    setMode(nextMode)
+    Animated.timing(modeProgress, {
+      toValue: nextMode === "distance" ? 1 : 0,
+      duration: 240,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    }).start()
+  }
 
   return (
     <View style={styles.screen}>
@@ -90,40 +113,53 @@ const MileageInsights = () => {
         showsVerticalScrollIndicator={false}
       >
         <PageHeader title="Mileage Insights" back />
-        <InsightFilter
-          title="Vehicle"
-          value={selectedVehicle?.name ?? "All Vehicles"}
-          options={vehicleOptions}
-          onChange={setSelectedVehicleId}
-        />
+        <View style={styles.vehicleFilter}>
+          <InsightFilter
+            title="Vehicle"
+            value={selectedVehicle?.name ?? "All Vehicles"}
+            options={vehicleOptions}
+            onChange={setSelectedVehicleId}
+          />
+        </View>
 
-        <View style={styles.modeTabs}>
+        <View
+          onLayout={(event) => setModeTabsWidth(event.nativeEvent.layout.width)}
+          style={styles.modeTabs}
+        >
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.modeIndicator,
+              {
+                width: modeTabWidth,
+                transform: [{ translateX: modeIndicatorTranslateX }],
+              },
+            ]}
+          >
+            <LinearGradient
+              colors={BRAND_GRADIENT_COLORS}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.selectedModeTab}
+            />
+          </Animated.View>
           {MODES.map((item) => {
-            const selected = mode === item.id;
+            const selected = mode === item.id
             return (
               <Pressable
                 key={item.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                onPress={() => setMode(item.id)}
+                onPress={() => selectMode(item.id)}
                 style={styles.modeTabSlot}
               >
-                {selected ? (
-                  <LinearGradient
-                    colors={BRAND_GRADIENT_COLORS}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={styles.selectedModeTab}
-                  >
-                    <AppText style={styles.selectedModeText}>
-                      {item.label}
-                    </AppText>
-                  </LinearGradient>
-                ) : (
-                  <AppText style={styles.modeText}>{item.label}</AppText>
-                )}
+                <AppText
+                  style={selected ? styles.selectedModeText : styles.modeText}
+                >
+                  {item.label}
+                </AppText>
               </Pressable>
-            );
+            )
           })}
         </View>
 
@@ -183,8 +219,8 @@ const MileageInsights = () => {
               />
               {visibleVehicles.length ? (
                 visibleVehicles.map((vehicle) => {
-                  const mileage = getVehicleMileage(vehicle);
-                  const distance = getVehicleDistanceKm(vehicle);
+                  const mileage = getVehicleMileage(vehicle)
+                  const distance = getVehicleDistanceKm(vehicle)
                   const value =
                     mode === "mileage"
                       ? mileage == null
@@ -192,7 +228,7 @@ const MileageInsights = () => {
                         : `${mileage.toFixed(1)} km/l`
                       : distance == null
                         ? "—"
-                        : formatDistance(distance);
+                        : formatDistance(distance)
                   return (
                     <VehicleInsightRow
                       key={vehicle.id}
@@ -200,7 +236,7 @@ const MileageInsights = () => {
                       value={value}
                       onPress={() => setSelectedVehicleId(vehicle.id)}
                     />
-                  );
+                  )
                 })
               ) : (
                 <AppText style={styles.emptyText}>
@@ -221,10 +257,10 @@ const MileageInsights = () => {
         )}
       </ScrollView>
     </View>
-  );
-};
+  )
+}
 
-export default MileageInsights;
+export default MileageInsights
 
 const styles = StyleSheet.create({
   screen: {
@@ -243,7 +279,12 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 32,
   },
+  vehicleFilter: {
+    width: "100%",
+    // alignItems: 'center'
+  },
   modeTabs: {
+    position: "relative",
     flexDirection: "row",
     padding: 3,
     marginTop: 10,
@@ -263,6 +304,14 @@ const styles = StyleSheet.create({
     minHeight: 36,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: 18,
+    overflow: "hidden",
+  },
+  modeIndicator: {
+    position: "absolute",
+    top: 3,
+    bottom: 3,
+    left: 3,
     borderRadius: 18,
     overflow: "hidden",
   },
@@ -365,4 +414,4 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: "#696C78",
   },
-});
+})

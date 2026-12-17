@@ -20,6 +20,7 @@ const MONTHS = Array.from({ length: 12 }, (_, index) =>
   new Date(2020, index, 1).toLocaleDateString("en-US", { month: "long" }),
 )
 const MIN_YEAR = 1900
+const MAX_FUTURE_YEARS = 20
 
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 const isSameDay = (a, b) => startOfDay(a).getTime() === startOfDay(b).getTime()
@@ -48,7 +49,7 @@ const GradientFill = ({ diagonal = false }) => (
 )
 
 // Render only while open, so it starts on the selected date's month each time.
-const ExpenseCalendar = ({ value, onChange, onClose }) => {
+const ExpenseCalendar = ({ value, onChange, onClose, allowFuture = false }) => {
   const [month, setMonth] = useState(
     () => new Date(value.getFullYear(), value.getMonth(), 1),
   )
@@ -94,9 +95,10 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
   const isCurrentMonth =
     month.getFullYear() === today.getFullYear() &&
     month.getMonth() === today.getMonth()
+  const maxYear = today.getFullYear() + (allowFuture ? MAX_FUTURE_YEARS : 0)
   const years = Array.from(
-    { length: today.getFullYear() - MIN_YEAR + 1 },
-    (_, index) => today.getFullYear() - index,
+    { length: maxYear - MIN_YEAR + 1 },
+    (_, index) => maxYear - index,
   )
   const yearRows = Array.from(
     { length: Math.ceil(years.length / 4) },
@@ -110,9 +112,9 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
     setMonth(new Date(month.getFullYear(), month.getMonth() + step, 1))
 
   const selectYear = (year) => {
-    // Don't land on a future month when picking the current year.
+    // Keep past-only calendars from landing on a future month in the current year.
     const monthIndex =
-      year === today.getFullYear()
+      !allowFuture && year === today.getFullYear()
         ? Math.min(month.getMonth(), today.getMonth())
         : month.getMonth()
     setMonth(new Date(year, monthIndex, 1))
@@ -187,7 +189,7 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
           <View style={styles.chips}>
             {[
               ["Today", today],
-              ["Yesterday", yesterday],
+              ...(!allowFuture ? [["Yesterday", yesterday]] : []),
             ].map(([label, day]) => {
               const active = isSameDay(day, draft)
 
@@ -250,7 +252,7 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
                     <Arrow
                       label="Next month"
                       symbol="›"
-                      disabled={isCurrentMonth}
+                      disabled={isCurrentMonth && !allowFuture}
                       onPress={() => shiftMonth(1)}
                     />
                   </View>
@@ -314,6 +316,7 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
                       {row.map((monthName, columnIndex) => {
                         const monthIndex = rowIndex * 3 + columnIndex
                         const disabled =
+                          !allowFuture &&
                           month.getFullYear() === today.getFullYear() &&
                           monthIndex > today.getMonth()
 
@@ -352,6 +355,7 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
                         const selected = isSameDay(day, draft)
                         const isToday = isSameDay(day, today)
                         const future = day > today
+                        const disabled = future && !allowFuture
 
                         return (
                           <Pressable
@@ -365,8 +369,8 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
                                 year: "numeric",
                               },
                             )}
-                            accessibilityState={{ selected, disabled: future }}
-                            disabled={future}
+                            accessibilityState={{ selected, disabled }}
+                            disabled={disabled}
                             onPress={() => setDraft(day)}
                             style={styles.dayCell}
                           >
@@ -382,7 +386,7 @@ const ExpenseCalendar = ({ value, onChange, onClose }) => {
                                   styles.dayText,
                                   isToday && styles.todayText,
                                   selected && styles.selectedText,
-                                  future && styles.futureText,
+                                  disabled && styles.futureText,
                                 ]}
                               >
                                 {day.getDate()}
@@ -492,13 +496,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FONT_SIZE.section,
     lineHeight: 24,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#161616",
   },
   subtitle: {
     marginTop: 2,
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 18,
+    fontSize: FONT_SIZE.body,
+    lineHeight: 20,
     color: "#7135D0",
     fontWeight: "500",
   },
@@ -713,7 +717,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   confirmText: {
-    fontSize: FONT_SIZE.section,
+    fontSize: FONT_SIZE.action,
     lineHeight: 20,
     fontWeight: "600",
     color: "#FFFFFF",

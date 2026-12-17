@@ -132,6 +132,7 @@ export const addExpenseActivity = ({
 export const addServiceActivity = ({
   vehicleName,
   serviceType,
+  amount,
   createdAt,
   nextServiceDueAt,
   notes,
@@ -142,7 +143,7 @@ export const addServiceActivity = ({
     vehicleName,
     createdAt: createdAt ?? new Date().toISOString(),
     category: "service",
-    amount: null,
+    amount,
     notes,
   }
 

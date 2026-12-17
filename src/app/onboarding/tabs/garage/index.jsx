@@ -423,10 +423,10 @@ const styles = StyleSheet.create({
   },
   heading: {
     marginTop: 2,
-    fontSize: FONT_SIZE.display,
-    lineHeight: 48,
+    fontSize: FONT_SIZE.page,
+    lineHeight: 28,
     fontWeight: "700",
-    letterSpacing: -1,
+    letterSpacing: -0.5,
     color: "#171923",
   },
   subheading: {
@@ -744,8 +744,9 @@ const styles = StyleSheet.create({
     color: "#7626D1",
   },
   addVehicleLabel: {
-    fontSize: FONT_SIZE.body,
-    fontWeight: "700",
+    fontSize: FONT_SIZE.action,
+    lineHeight: 20,
+    fontWeight: "600",
     color: "#7626D1",
   },
 })

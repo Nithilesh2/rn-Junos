@@ -57,6 +57,7 @@ const AddService = () => {
   )
   const [serviceType, setServiceType] = useState(null)
   const [otherServiceType, setOtherServiceType] = useState("")
+  const [amount, setAmount] = useState("")
   const [serviceDate, setServiceDate] = useState(() => new Date())
   const [nextServiceDate, setNextServiceDate] = useState(getNextServiceDate)
   const [notes, setNotes] = useState("")
@@ -80,6 +81,7 @@ const AddService = () => {
   const saveService = () => {
     const date = startOfDay(serviceDate)
     const dueDate = startOfDay(nextServiceDate)
+    const parsedAmount = Number(amount)
     const savedServiceType =
       serviceType === "Others" ? otherServiceType.trim() : serviceType
 
@@ -95,6 +97,10 @@ const AddService = () => {
       setError("Enter the service performed.")
       return
     }
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setError("Enter an amount greater than zero.")
+      return
+    }
     if (dueDate <= date) {
       setError("Next service date must be after the service date.")
       return
@@ -103,6 +109,7 @@ const AddService = () => {
     addServiceActivity({
       vehicleName: selectedVehicle.name,
       serviceType: savedServiceType,
+      amount: parsedAmount,
       createdAt: date.toISOString(),
       nextServiceDueAt: dueDate.toISOString(),
       notes: notes.trim() || undefined,
@@ -242,6 +249,21 @@ const AddService = () => {
             </Field>
           ) : null}
 
+          <Field label="Amount Paid (₹)" required>
+            <TextInput
+              accessibilityLabel="Amount paid in rupees"
+              keyboardType="decimal-pad"
+              onChangeText={(value) => {
+                setAmount(value)
+                setError("")
+              }}
+              placeholder="0"
+              placeholderTextColor="#9A9A9A"
+              style={styles.input}
+              value={amount}
+            />
+          </Field>
+
           <View style={styles.twoColumnRow}>
             <DatePickerField
               label="Date"
@@ -257,6 +279,7 @@ const AddService = () => {
             <DatePickerField
               label="Next Service Due"
               required
+              allowFuture
               value={nextServiceDate}
               accessibilityLabel="Choose next service date"
               onChange={(day) => {
@@ -370,7 +393,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: FONT_SIZE.page,
     lineHeight: 28,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#242424",
     paddingBottom: 10,
   },
@@ -535,7 +558,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#D6D6D6",
   },
   buttonText: {
-    fontSize: FONT_SIZE.section,
+    fontSize: FONT_SIZE.action,
     lineHeight: 20,
     fontWeight: "600",
     color: "#FFFFFF",

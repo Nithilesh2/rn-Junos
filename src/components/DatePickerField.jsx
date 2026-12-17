@@ -17,6 +17,7 @@ const DatePickerField = ({
   required = false,
   placeholder = "DD/MM/YYYY",
   accessibilityLabel,
+  allowFuture = false,
   style,
 }) => {
   const [calendarVisible, setCalendarVisible] = useState(false);
@@ -49,6 +50,7 @@ const DatePickerField = ({
       {calendarVisible ? (
         <ExpenseCalendar
           value={value ?? new Date()}
+          allowFuture={allowFuture}
           onChange={onChange}
           onClose={() => setCalendarVisible(false)}
         />

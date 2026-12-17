@@ -3,8 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import ArrowLeftIcon from "../../assets/Icons/ArrowLeft";
 import ArrowDownIcon from "../../assets/Icons/ArrowDown";
+import ArrowLeftIcon from "../../assets/Icons/ArrowLeft";
 import { FONT_SIZE } from "../constants/typography";
 import AppText from "./AppText";
 import { BrandLogo } from "./AuthUI";
@@ -59,6 +59,7 @@ export const PageHeader = ({ title, subtitle, back = false }) => (
           <AppText numberOfLines={1} style={styles.detailTitle}>
             {title}
           </AppText>
+          <View style={styles.headerTrailingSpacer} />
         </>
       ) : (
         <>
@@ -385,8 +386,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   detailPageHeader: {
-    justifyContent: "flex-start",
-    gap: 12,
+    minHeight: 54,
+    justifyContent: "space-between",
     marginBottom: 14,
   },
   backButton: {
@@ -394,12 +395,16 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: "center",
   },
+  headerTrailingSpacer: {
+    width: 36,
+  },
   detailTitle: {
     flex: 1,
-    fontSize: FONT_SIZE.section,
-    lineHeight: 24,
+    fontSize: FONT_SIZE.page,
+    lineHeight: 28,
     fontWeight: "700",
-    color: "#1E2232",
+    textAlign: "center",
+    color: "#171923",
   },
   headerActions: {
     flexDirection: "row",
@@ -487,7 +492,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   gradientActionText: {
-    fontSize: FONT_SIZE.caption,
+    fontSize: FONT_SIZE.action,
     fontWeight: "700",
     color: "#FFFFFF",
   },
@@ -510,7 +515,7 @@ const styles = StyleSheet.create({
     color: "#222433",
   },
   sectionAction: {
-    fontSize: FONT_SIZE.body,
+    fontSize: FONT_SIZE.action,
     fontWeight: "600",
     color: "#7135D0",
     textDecorationLine: "underline",

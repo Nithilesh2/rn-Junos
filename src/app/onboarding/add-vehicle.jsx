@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: FONT_SIZE.page,
     lineHeight: 28,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#242424",
     paddingBottom: 10,
   },
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#D6D6D6",
   },
   buttonText: {
-    fontSize: FONT_SIZE.section,
+    fontSize: FONT_SIZE.action,
     lineHeight: 20,
     fontWeight: "600",
     color: "#FFFFFF",

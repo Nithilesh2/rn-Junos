@@ -159,8 +159,9 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   buttonText: {
-    fontSize: FONT_SIZE.section,
-    fontWeight: "700",
+    fontSize: FONT_SIZE.action,
+    lineHeight: 20,
+    fontWeight: "600",
     color: "#FFFFFF",
   },
 })

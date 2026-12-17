@@ -1,6 +1,6 @@
+import { Pressable, StyleSheet, View } from "react-native";
 import { FONT_SIZE } from "../constants/typography";
-import { Pressable, StyleSheet, View } from "react-native"
-import AppText from "./AppText"
+import AppText from "./AppText";
 
 const CATEGORY_COLORS = {
   fuel: "#8871E9",
@@ -76,7 +76,6 @@ const RecentActivity = ({ activities = [], onViewAll }) => (
         )
       })
     )}
-
   </View>
 )
 
@@ -85,18 +84,19 @@ export default RecentActivity
 const styles = StyleSheet.create({
   container: {
     marginTop: 20,
+    paddingHorizontal: 6,
   },
   heading: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginVertical: 10,
-    marginBottom: 20
+    marginBottom: 20,
   },
   title: {
     fontSize: FONT_SIZE.section,
     lineHeight: 24,
-    fontWeight: "500",
+    fontWeight: "600",
     color: "#111111",
   },
   viewAll: {
@@ -114,7 +114,6 @@ const styles = StyleSheet.create({
   activity: {
     minHeight: 42,
     flexDirection: "row",
-    // alignItems: "center",
     marginBottom: 15,
   },
   avatar: {
@@ -125,7 +124,7 @@ const styles = StyleSheet.create({
     borderRadius: 45,
   },
   initial: {
-    fontSize: FONT_SIZE.title,
+    fontSize: FONT_SIZE.metric,
     lineHeight: 20,
     color: "#FFFFFF",
   },
@@ -141,8 +140,8 @@ const styles = StyleSheet.create({
     color: "#141414",
   },
   subtitle: {
-    fontSize: FONT_SIZE.secondary,
-    lineHeight: 15,
+    fontSize: FONT_SIZE.body,
+    lineHeight: 20,
     color: "#777777",
   },
   amount: {

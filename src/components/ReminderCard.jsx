@@ -1,6 +1,6 @@
-import { FONT_SIZE } from "../constants/typography";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Image, Pressable, StyleSheet, View } from "react-native";
+import { FONT_SIZE } from "../constants/typography";
 import AppText from "./AppText";
 
 const formatDate = (dateValue) => {
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#00BD80",
   },
   resultTick: {
-    fontSize: FONT_SIZE.icon,
+    fontSize: FONT_SIZE.page,
     lineHeight: 32,
     fontWeight: "700",
     color: "#FFFFFF",
@@ -257,12 +257,12 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 20,
+    marginBottom: 12,
   },
   pill: {
     width: 115,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
     alignItems: "center",
     borderRadius: 18,
     backgroundColor: "#FFECB1",
@@ -270,33 +270,33 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pillText: {
-    fontSize: FONT_SIZE.title,
-    lineHeight: 18,
+    fontSize: FONT_SIZE.action,
+    lineHeight: 16,
     fontWeight: "500",
     color: "#272727",
   },
   timeIcon: {
-    width: 12,
-    height: 12,
+    width: 10,
+    height: 10,
     marginRight: 4,
   },
   reminderContent: {
     flexDirection: "row",
     alignItems: "center",
-    paddingBottom: 9,
+    paddingBottom: 14,
     paddingHorizontal: 5,
   },
   bellContainer: {
-    width: 55,
-    height: 55,
+    width: 45,
+    height: 45,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 60,
     backgroundColor: "#FFE9A0",
   },
   bell: {
-    width: 25,
-    height: 25,
+    width: 22,
+    height: 22,
   },
   reminderText: {
     flex: 1,
@@ -304,15 +304,15 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   title: {
-    fontSize: FONT_SIZE.section,
+    fontSize: FONT_SIZE.metric,
     lineHeight: 22,
     fontWeight: "600",
     color: "#111111",
   },
   subtitle: {
     marginTop: 1,
-    fontSize: FONT_SIZE.body,
-    lineHeight: 26,
+    fontSize: FONT_SIZE.secondary,
+    lineHeight: 18,
     color: "#222222",
     fontWeight: "500",
   },
@@ -338,19 +338,19 @@ const styles = StyleSheet.create({
     paddingLeft: 30,
   },
   reminderIcon: {
-    width: 16,
-    height: 16,
-    marginRight: 10,
+    width: 14,
+    height: 14,
+    marginRight: 8,
   },
   doneIcon: {
-    width: 16,
-    height: 13,
-    marginRight: 10,
+    width: 14,
+    height: 11,
+    marginRight: 8,
   },
   actionText: {
     fontSize: FONT_SIZE.body,
-    lineHeight: 16,
+    lineHeight: 20,
     color: "#222222",
-    fontWeight: "500",
+    fontWeight: "600",
   },
 })
